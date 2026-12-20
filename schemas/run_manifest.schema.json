@@ -1,0 +1,492 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local-llm-performance-engineering/schemas/run_manifest.schema.json",
+  "title": "run_manifest.json",
+  "description": "One manifest per benchmark run. Every gated experiment run must validate against this schema. Request-level percentiles refer to requests within this run; p95_basis records the population. CV population is artifact-specific: in this file CV is over requests or tokens; run-level CV across runs lives only in experiment_summary.json.",
+  "type": "object",
+  "required": [
+    "run_id",
+    "experiment_id",
+    "repetition_index",
+    "timestamp",
+    "harness_git_sha",
+    "models",
+    "runtime",
+    "runtime_version",
+    "runtime_config",
+    "hardware",
+    "prompt_tokens",
+    "generation_tokens",
+    "context_length",
+    "sampling",
+    "warmup_requests",
+    "requests_per_run",
+    "state",
+    "deterministic",
+    "seed",
+    "concurrency",
+    "load",
+    "measurement_window",
+    "timing_granularity",
+    "token_counting",
+    "ttft_p50_ms",
+    "ttft_p95_ms",
+    "tpot_p50_ms",
+    "tpot_p95_ms",
+    "decode_tokens_per_sec",
+    "throughput_tokens_per_sec",
+    "peak_memory",
+    "cv",
+    "p95_basis"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique identifier of this run within the repository."
+    },
+    "experiment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repetition_index": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero-based index of this run among the experiment's repeated runs."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC ISO-8601 timestamp at run completion."
+    },
+    "harness_git_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{7,40}$",
+      "description": "Git commit of the repository harness used for this run (or 'unknown' is NOT accepted)."
+    },
+    "harness_git_dirty": {
+      "type": "boolean",
+      "description": "Whether the harness working tree had uncommitted changes at run time (false for a clean-checkout reference run)."
+    },
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/modelRecord"
+      },
+      "contains": {
+        "type": "object",
+        "required": ["role"],
+        "properties": {
+          "role": {
+            "const": "primary"
+          }
+        }
+      },
+      "minContains": 1,
+      "maxContains": 1,
+      "description": "Models used by this run. Exactly one entry has role=primary (the frozen primary model, used for all cross-hardware comparisons). A secondary model is permitted only for a specific experiment that requires it (e.g. a speculative-decoding draft model), is recorded here with role=secondary, and is excluded from primary cross-hardware comparisons."
+    },
+    "runtime": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Runtime name, e.g. llama.cpp, ollama, mlx, vllm."
+    },
+    "runtime_version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Pinned runtime version/build string as reported by the runtime."
+    },
+    "runtime_config": {
+      "type": "object",
+      "description": "Adapter-specific configuration block (the configuration contract requires common keys to be top-level and adapter specifics here)."
+    },
+    "hardware": {
+      "type": "object",
+      "required": [
+        "platform",
+        "chip",
+        "gpu_name",
+        "memory_bytes",
+        "os_version",
+        "driver_version",
+        "cuda_version"
+      ],
+      "properties": {
+        "platform": {
+          "enum": ["apple_silicon", "nvidia", "cpu"]
+        },
+        "chip": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Host CPU/SoC name, e.g. Apple M1 Max."
+        },
+        "gpu_name": {
+          "type": ["string", "null"],
+          "description": "Accelerator name, e.g. Apple M1 Max GPU or NVIDIA GeForce RTX 4090; null for the CPU baseline."
+        },
+        "memory_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Total physical memory of the relevant memory pool (unified memory for Apple Silicon, VRAM for NVIDIA, system RAM for CPU)."
+        },
+        "memory_type": {
+          "type": "string",
+          "description": "unified_memory | vram | system_ram"
+        },
+        "system_ram_bytes": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "description": "Host RAM when distinct from the accelerator memory pool (e.g. NVIDIA instances)."
+        },
+        "os_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "driver_version": {
+          "type": ["string", "null"],
+          "description": "GPU driver version where applicable (NVIDIA), otherwise null."
+        },
+        "cuda_version": {
+          "type": ["string", "null"],
+          "description": "CUDA runtime/driver version where applicable (NVIDIA), otherwise null."
+        }
+      }
+    },
+    "prompt_tokens": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Per-request prompt token count under the pinned tokenizer revision (requests use fixed-length prompts in this experiment)."
+    },
+    "generation_tokens": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Requested output tokens per request."
+    },
+    "context_length": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Configured context window of the runtime."
+    },
+    "sampling": {
+      "type": "object",
+      "required": ["temperature", "top_p", "seed"],
+      "properties": {
+        "temperature": {
+          "type": "number",
+          "minimum": 0
+        },
+        "top_p": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "top_k": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seed": {
+          "type": "integer"
+        }
+      }
+    },
+    "warmup_requests": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Unmeasured requests sent before the measured requests in this run."
+    },
+    "requests_per_run": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Measured requests in this run."
+    },
+    "state": {
+      "enum": ["steady-state", "cold-start"],
+      "description": "steady-state = measured after warmup_requests; cold-start = includes first request after process start."
+    },
+    "deterministic": {
+      "type": "boolean",
+      "description": "True when the workload is expected to be deterministic (e.g. greedy decoding at seed 0)."
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "concurrency": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of concurrent client workers issuing measured requests (1 for sequential single-stream runs)."
+    },
+    "load": {
+      "type": "object",
+      "required": ["pattern", "open_loop_rate_per_s"],
+      "properties": {
+        "pattern": {
+          "enum": ["sequential", "closed_loop", "open_loop"],
+          "description": "How measured load is issued: sequential = one client, one request at a time; closed_loop = concurrency client workers, each sending its next request only after the previous response completes; open_loop = requests dispatched independently at a declared rate."
+        },
+        "open_loop_rate_per_s": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0,
+          "description": "Target request dispatch rate for open_loop load; null for sequential or closed_loop load."
+        }
+      },
+      "description": "Load-generation pattern for the measured requests. The number of client workers is recorded in concurrency."
+    },
+    "measurement_window": {
+      "type": "object",
+      "required": ["start_ns", "end_ns", "duration_s"],
+      "properties": {
+        "start_ns": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Monotonic-clock dispatch time of the earliest measured request (min send_ns in requests.jsonl)."
+        },
+        "end_ns": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Monotonic-clock arrival time of the last measured token (max last_token_ns in requests.jsonl)."
+        },
+        "duration_s": {
+          "type": "number",
+          "minimum": 0,
+          "description": "end_ns - start_ns in seconds; the denominator of throughput_tokens_per_sec."
+        }
+      },
+      "description": "Measurement window spanning all measured requests of this run (includes queueing, prefill and gaps). Monotonic nanoseconds use the same clock as send_ns/last_token_ns in requests.jsonl."
+    },
+    "timing_granularity": {
+      "enum": ["client_token", "client_chunk_approximation", "server_instrumentation"],
+      "description": "How TPOT was observed. client_token = per-token arrival timestamps on the client; client_chunk_approximation = multi-token chunks, labelled approximation; server_instrumentation = runtime-side token timing."
+    },
+    "token_counting": {
+      "enum": ["runtime_usage", "pinned_tokenizer"],
+      "description": "Convention used for output/prompt token counts."
+    },
+    "ttft_p50_ms": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Median time to first token across the measured requests of this run (request-level p50)."
+    },
+    "ttft_p95_ms": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Request-level p95 time to first token across the measured requests of this run (or token-level p95 when p95_basis=tokens)."
+    },
+    "tpot_p50_ms": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "description": "Median time per output token after the first across measured requests of this run; null (N/A) when no request has a measurable inter-token interval (e.g. all output arrived in one chunk)."
+    },
+    "tpot_p95_ms": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "description": "Request-level p95 TPOT across measured requests of this run; null when TPOT is N/A."
+    },
+    "decode_tokens_per_sec": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "description": "Run-level per-request generation rate: per-request rate (N-1)/(t_last_token - t_first_token), aggregated across measured requests as the median (equals 1000/tpot_p50_ms). Distinct from throughput_tokens_per_sec. Null when TPOT is N/A."
+    },
+    "throughput_tokens_per_sec": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "description": "Aggregate output tokens per second across all measured requests: total output tokens / measurement_window.duration_s. Includes queueing, prefill and gaps; for concurrency=1 it is lower than decode_tokens_per_sec. Null when the window is empty."
+    },
+    "peak_memory": {
+      "type": "object",
+      "required": ["value_bytes", "memory_type", "source", "scope"],
+      "properties": {
+        "value_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "memory_type": {
+          "enum": ["host_ram_rss", "vram", "unified_memory"]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Instrumentation that produced the value."
+        },
+        "scope": {
+          "enum": ["process", "device"],
+          "description": "process = one process's accounted usage; device = device-level usage. Never presented as equivalent."
+        }
+      }
+    },
+    "device_memory": {
+      "type": "object",
+      "required": ["value_bytes", "memory_type", "source", "scope"],
+      "description": "Device-level accelerator memory peak (e.g. NVIDIA VRAM sampled via nvidia-smi). Recorded separately from peak_memory; process-scope RSS and device-scope VRAM are never presented as equivalent measurements.",
+      "properties": {
+        "value_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "memory_type": {
+          "const": "vram"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "enum": ["device", "process"]
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "first_sample_bytes": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "gpu_total_bytes": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        }
+      }
+    },
+    "cv": {
+      "type": "object",
+      "required": ["ttft", "tpot", "decode_tokens_per_sec"],
+      "properties": {
+        "ttft": {
+          "$ref": "#/$defs/cvEntry"
+        },
+        "tpot": {
+          "$ref": "#/$defs/cvEntry"
+        },
+        "decode_tokens_per_sec": {
+          "$ref": "#/$defs/cvEntry"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/cvEntry"
+      },
+      "description": "Per-metric coefficient of variation within this run over the declared population: requests (default) or tokens. Run-level CV across runs belongs in experiment_summary.json."
+    },
+    "p95_basis": {
+      "enum": ["requests", "tokens"],
+      "description": "Population a p95 value in this run manifest represents: requests (default request-level p95) or tokens (token-level p95, labelled 'token p95'). Run-level p95 across runs is recorded in experiment_summary.json with p95_basis=runs."
+    },
+    "deterministic_outputs_identical": {
+      "type": ["boolean", "null"],
+      "description": "Optional record of whether measured requests produced byte-identical output for the same prompt (computed from output_sha256 in the raw request log)."
+    },
+    "notes": {
+      "type": ["string", "null"]
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "cvEntry": {
+      "type": "object",
+      "required": ["value", "population"],
+      "properties": {
+        "value": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "population": {
+          "enum": ["requests", "tokens"],
+          "description": "Within-run CV population only; 'runs' is invalid in run_manifest.json."
+        }
+      }
+    },
+    "modelRecord": {
+      "type": "object",
+      "required": [
+        "role",
+        "model_id",
+        "model_revision",
+        "tokenizer_revision",
+        "quant",
+        "quant_method",
+        "conversion",
+        "chat_template_sha",
+        "quant_source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": ["primary", "secondary"],
+          "description": "primary = frozen model used for all cross-hardware comparisons (exactly one per run); secondary = permitted only for a specific experiment (e.g. speculative-decoding draft) and excluded from primary comparisons."
+        },
+        "purpose": {
+          "type": ["string", "null"],
+          "description": "Optional role within the experiment, e.g. target or draft for speculative decoding."
+        },
+        "model_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tokenizer_revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quant": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Quantization label of the artifact actually run, e.g. Q4_K_M."
+        },
+        "quant_method": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Quantization format/family, e.g. gguf, mlx, awq, gptq, fp16."
+        },
+        "conversion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Conversion/quantization pipeline or artifact provenance used for this model."
+        },
+        "chat_template_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 of the exact chat-template string applied to prompts for this model."
+        },
+        "quant_source": {
+          "type": "object",
+          "description": "Provenance of the quantized artifact actually loaded.",
+          "required": ["repo", "revision", "files"],
+          "properties": {
+            "repo": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revision": {
+              "type": "string",
+              "minLength": 1
+            },
+            "files": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["name", "size_bytes", "sha256"],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "size_bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

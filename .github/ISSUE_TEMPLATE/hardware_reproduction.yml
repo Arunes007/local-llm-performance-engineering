@@ -1,0 +1,57 @@
+name: Hardware reproduction / methodology question
+description: Offer to run the harness on your own hardware, ask a substantive methodology question, or report an issue with the benchmark harness.
+title: "[reproduction] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping test the benchmark. This issue form collects offers to reproduce the
+        experiment on your hardware and substantive methodology questions. You do **not** need to
+        have results yet to open an issue — an offer to run the harness is enough to start.
+        Please do not attach model weights, API keys or other private data.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What would you like to do?
+      options:
+        - Offer to run the harness on my hardware
+        - Share a completed reproduction (or a result that differs)
+        - Ask a methodology / interpretation question
+        - Report a harness problem
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware
+      description: e.g. Mac model + chip + unified memory + macOS version, or GPU + VRAM + host CPU/RAM + driver/CUDA version.
+      placeholder: "Example: MacBook Pro M2 Pro, 32 GB unified memory, macOS 15.x; or RTX 4080 16 GB on Ubuntu 24.04"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Environment and proposed run
+      description: Runtime version/commit (or "plan to build the pinned commit"), model files staged or still to download, and any constraints on timing or network.
+      placeholder: |
+        Runtime:
+        Hardware / OS:
+        Model files:
+        What I can run / when:
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Methodology question or observation (optional)
+      description: If you are asking a methodology question or sharing a result, write it here with as much detail as possible.
+  - type: checkboxes
+    id: confirms
+    attributes:
+      label: Checks
+      options:
+        - label: I have not included model weights, API keys, credentials, or private data in this issue.
+          required: true
+        - label: I understand results apply only to the recorded configuration and workload, not as a general speedup claim.
+          required: true

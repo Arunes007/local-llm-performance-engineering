@@ -1,0 +1,41 @@
+# Global defaults for every experiment config in benchmarks/configs/.
+# Experiment files are deep-merged over this file (mappings merge, lists replace).
+# The fully resolved config is snapshotted to
+# benchmarks/results/<experiment_id>/experiment_config.yaml by benchmark_runner.py.
+
+adapter: llama_cpp
+output_root: benchmarks/results
+
+model:
+  manifest: model_manifest.json
+  lock: model_lock.yaml
+  dir: models
+  artifact: default_gguf  # only the frozen primary GGUF artifact is supported
+
+runtime:
+  name: llama.cpp
+  binary: llama-server
+  config:
+    n_gpu_layers: 99        # offload every layer to Metal on M1 Max
+    threads: 6              # generation threads
+    threads_batch: 6        # prompt-processing threads
+    batch_size: 2048
+    ubatch_size: 512
+    flash_attn: auto
+    parallel: 1
+    no_webui: true
+    no_mmap: false
+    mlock: false
+    no_warmup: false
+    metrics: false
+    cache_prompt: false     # measure full prefill on every request
+    ignore_eos: true        # generate exactly generation_tokens so TPOT is comparable
+    startup_timeout_s: 240
+    request_timeout_s: 600
+
+telemetry:
+  sample_interval_s: 0.2
+  thermal: auto             # pmset -g therm on macOS (best effort)
+  thermal_interval_s: 2.0
+  device_memory: auto       # NVIDIA device VRAM sampling via nvidia-smi (no-op elsewhere)
+  device_memory_interval_s: 1.0

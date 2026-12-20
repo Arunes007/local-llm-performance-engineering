@@ -1,0 +1,66 @@
+{
+  "generated_at": "2026-12-19T17:00:09Z",
+  "experiment_id": "m1max_qwen7b_q4_roofline",
+  "config_source": "<repo>/benchmarks/configs/m1max_qwen7b_q4_roofline.yaml",
+  "command": [
+    "<python>",
+    "<repo>/benchmarks/benchmark_runner.py",
+    "--config",
+    "benchmarks/configs/m1max_qwen7b_q4_roofline.yaml",
+    "--overwrite"
+  ],
+  "harness_git_sha": "5aff31e56d4e84a00b08d03f843e04d328cf0d7f",
+  "harness_git_dirty": false,
+  "python": "3.11.15",
+  "python_executable": "<python>",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "hardware": {
+    "platform": "apple_silicon",
+    "chip": "Apple M1 Max",
+    "gpu_name": "Apple M1 Max",
+    "memory_bytes": 34359738368,
+    "memory_type": "unified_memory",
+    "system_ram_bytes": 34359738368,
+    "os_version": "macOS 27.2.1 (26B131)",
+    "driver_version": null,
+    "cuda_version": null
+  },
+  "model_manifest": "model_manifest.json",
+  "model_lock": {
+    "path": "model_lock.yaml",
+    "sha256": "064664715f44a411e2f86fdc5a2a6c56bab387bee6414207fcf0bdc0b2efea1b",
+    "frozen_at": "2026-12-19",
+    "status": "frozen — primary-model selection closed",
+    "machine_record": "model_manifest.json"
+  },
+  "model_verification": {
+    "hashes_checked": 6,
+    "model_path": "models/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+    "gguf_paths": [
+      "models/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+      "models/qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf"
+    ],
+    "tokenizer_dir": "models/tokenizer",
+    "frozen_at": "2026-12-19",
+    "lock_matches_manifest": true
+  },
+  "runtime": {
+    "name": "llama.cpp",
+    "adapter": "llama_cpp",
+    "probe": {
+      "binary": "llama-server",
+      "resolved_path": "/opt/homebrew/Cellar/llama.cpp/9000/bin/llama-server",
+      "binary_sha256": "5ce03f19ace406348270be750020098ff00506c3ae231e88b5f9746ed0a1bdd3",
+      "version_output_tail": "ggml_metal_device_init: use shared buffers    = true\nggml_metal_device_init: recommendedMaxWorkingSetSize  = 26800.60 MB\nload_backend: loaded MTL backend from /opt/homebrew/Cellar/ggml/0.10.2/libexec/libggml-metal.so\nload_backend: loaded CPU backend from /opt/homebrew/Cellar/ggml/0.10.2/libexec/libggml-cpu-apple_m1.so\nversion: 9000 (1a03cf47f)\nbuilt with AppleClang 21.0.0.21000099 for Darwin arm64",
+      "version": "9000 (1a03cf47f)"
+    }
+  },
+  "libraries": {
+    "transformers": "4.57.6",
+    "tokenizers": "0.22.2",
+    "psutil": "7.2.2",
+    "PyYAML": "6.0.3",
+    "jsonschema": "4.26.0",
+    "huggingface_hub": "0.36.2"
+  }
+}

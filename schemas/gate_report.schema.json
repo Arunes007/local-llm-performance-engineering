@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local-llm-performance-engineering/schemas/gate_report.schema.json",
+  "title": "gate_report.json",
+  "description": "Gate 1 technical-validation report for one experiment. Status semantics: pass = acceptance conditions met; warn = non-blocking deviation documented and interpretation aligned to measurement (release-acceptable only with a written explanation); fail = blocks recording. Aggregate status is fail if any assertion fails, warn if any assertion warns, otherwise pass.",
+  "type": "object",
+  "required": [
+    "experiment_id",
+    "generated_at",
+    "harness_git_sha",
+    "status",
+    "summary",
+    "assertions"
+  ],
+  "properties": {
+    "experiment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "harness_git_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{7,40}$"
+    },
+    "status": {
+      "enum": ["pass", "warn", "fail"]
+    },
+    "summary": {
+      "type": "object",
+      "required": ["pass", "warn", "fail"],
+      "properties": {
+        "pass": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fail": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "assertions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["type", "config", "status", "observed", "expected", "message"],
+        "properties": {
+          "type": {
+            "enum": [
+              "field_present",
+              "ratio_in_range",
+              "value_in_range",
+              "relative_difference_at_most",
+              "cv_at_most"
+            ]
+          },
+          "config": {
+            "type": "object",
+            "description": "Resolved parameters of the assertion."
+          },
+          "status": {
+            "enum": ["pass", "warn", "fail"]
+          },
+          "observed": {
+            "description": "Measured value or result for the assertion."
+          },
+          "expected": {
+            "description": "Expected condition/value for the assertion."
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          },
+          "explanation": {
+            "type": ["string", "null"],
+            "description": "Required non-empty for status=warn before release (D5/A4/L3). Filled from assertion config after the measured finding is interpreted."
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": ["string", "null"]
+    }
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "model_id": "Qwen/Qwen2.5-7B-Instruct",
+  "model_revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+  "quant": "Q4_K_M",
+  "inputs": {
+    "memory_bandwidth_gbps": 1008.0,
+    "effective_bandwidth_fraction": 1.0,
+    "context_length": 512,
+    "prompt_tokens": 512,
+    "peak_fp16_tflops": 165.0,
+    "effective_compute_fraction": 1.0,
+    "kv_bytes_per_element": 2
+  },
+  "model": {
+    "weight_bytes_per_token": 4370560992,
+    "weight_gb_per_token": 4.370560992,
+    "weight_gib_per_token": 4.07040211558342,
+    "gguf_file_bytes": 4683073632,
+    "tensor_data_bytes": 4677120000,
+    "non_tensor_overhead_bytes": 5953632,
+    "params_used": 7610000000.0
+  },
+  "tensor_profile": {
+    "path": "gguf_tensor_profile.json",
+    "sha256": "42e1c07e6491231ea23c111b1467b1763cfcb12c4717d829af7644073da7d7b2",
+    "profile_format": "gguf-tensor-profile",
+    "schema_version": "1.0",
+    "manifest_sha256": "04cc92ef8476cf792d92ed525e37244217ccb24dd86b5891c01b00d2c213e1db",
+    "tensor_count": 339,
+    "tensor_type_counts": {
+      "F32": 141,
+      "Q4_K": 169,
+      "Q6_K": 29
+    },
+    "generated_by": "tools/derive_gguf_tensor_profile.py",
+    "embedding_tensor": "token_embd.weight",
+    "embedding_type": "Q4_K",
+    "embedding_full_tensor_bytes": 306561024,
+    "embedding_row_bytes": 2016,
+    "output_tensor": "output.weight",
+    "output_type": "Q6_K",
+    "output_full_tensor_bytes": 447068160,
+    "output_share_of_weight_traffic": 0.1022907953506029,
+    "embedding_row_share_of_weight_traffic": 4.612680165521415e-07,
+    "weight_traffic_method": "Batch-1 decode reads each tensor once per token, except token_embd.weight (one embedding row per token) and output.weight (untied LM head, read in full)."
+  },
+  "kv_cache": {
+    "kv_bytes_per_token": 57344,
+    "bytes_per_token_checksum": "2 (K,V) * layers * kv_heads * head_dim * 2 bytes",
+    "kv_bytes_at_context": 29360128,
+    "kv_mib_at_context": 28.0
+  },
+  "decode_batch1": {
+    "weight_bytes_per_token": 4370560992,
+    "kv_bytes_at_context": 29360128,
+    "bytes_read_per_token": 4399921120,
+    "kv_share_of_bytes_read": 0.006672875990104113,
+    "output_projection_share_of_weight_traffic": 0.1022907953506029,
+    "embedding_row_share_of_weight_traffic": 4.612680165521415e-07,
+    "effective_bandwidth_bytes_per_s": 1008000000000.0,
+    "theoretical_tokens_per_sec": 229.09501613974388,
+    "note": "Idealized first-order batch-1 memory-bound estimate. Achievable rate is lower by runtime/kernel overheads; measured/estimate is not a bandwidth-utilization or memory-efficiency measurement. Weights are assumed resident in memory."
+  },
+  "batch_scaling_batch1_decode_roofline": [
+    {
+      "batch_size": 1,
+      "throughput_tokens_per_sec": 229.09501613974388,
+      "per_stream_tokens_per_sec": 229.09501613974388,
+      "kv_read_fraction_of_step": 0.006672875990104113
+    },
+    {
+      "batch_size": 2,
+      "throughput_tokens_per_sec": 455.15285373000546,
+      "per_stream_tokens_per_sec": 227.57642686500273,
+      "kv_read_fraction_of_step": 0.013257287743133173
+    },
+    {
+      "batch_size": 4,
+      "throughput_tokens_per_sec": 898.3954208585756,
+      "per_stream_tokens_per_sec": 224.5988552146439,
+      "kv_read_fraction_of_step": 0.02616766324506116
+    },
+    {
+      "batch_size": 8,
+      "throughput_tokens_per_sec": 1750.971996169846,
+      "per_stream_tokens_per_sec": 218.87149952123076,
+      "kv_read_fraction_of_step": 0.05100075588488313
+    }
+  ],
+  "memory": {
+    "weight_traffic_bytes_per_token": 4370560992,
+    "kv_cache_bytes_at_context_batch1": 29360128,
+    "weight_traffic_plus_kv_bytes_per_token": 4399921120,
+    "gguf_file_bytes_on_disk": 4683073632,
+    "tensor_data_bytes": 4677120000,
+    "note": "Traffic accounting excludes compute buffers, runtime overhead and OS memory; GGUF metadata/alignment bytes are not read per token."
+  },
+  "caveats": [
+    "Assumes a dense model; mixture-of-experts models activate only part of the weights and need their own estimate.",
+    "Weight traffic is modeled at tensor level from the checked-in GGUF tensor profile: token_embd.weight contributes one embedding row per decoded token (2,016 B), output.weight is read in full (447,068,160 B), and all other tensors are read once; GGUF metadata/alignment bytes are excluded.",
+    "The ratio of measured decode rate to this idealized estimate is a first-order comparison, not a bandwidth-utilization or memory-efficiency measurement; it includes runtime overheads and modeling approximations.",
+    "Ignores kernel launch overhead, sampling cost, attention compute, and memory-system inefficiencies; achievable decode is normally well below the theoretical peak.",
+    "Batch > 1 reuses weights across sequences; aggregate throughput can exceed the single-stream roofline until compute or KV traffic dominates.",
+    "Prefill estimate uses 2 * params * tokens FLOPs and ignores attention quadratic terms and memory traffic."
+  ],
+  "prefill": {
+    "flops_per_prompt": 7792640000000.0,
+    "flops_per_token": 15220000000.0,
+    "peak_fp16_tflops": 165.0,
+    "effective_compute_fraction": 1.0,
+    "ideal_prefill_seconds": 0.047228121212121214,
+    "ideal_tokens_per_sec": 10840.998685939552,
+    "note": "Idealized compute-bound prefill estimate; ignores attention quadratic cost and memory time."
+  }
+}

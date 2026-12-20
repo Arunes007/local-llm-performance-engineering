@@ -1,0 +1,22 @@
+{
+  "samples": 38,
+  "peak_rss_bytes": 5101072384,
+  "peak_uss_bytes": 5012705280,
+  "peak_vms_bytes": 47836971008,
+  "peak_system_used_bytes": 4691996672,
+  "peak_swap_used_bytes": 939122688,
+  "device_memory": {
+    "samples": 8,
+    "peak_used_bytes": 5359271936,
+    "first_sample_bytes": 66060288,
+    "total_bytes": 25757220864,
+    "memory_type": "vram",
+    "scope": "device",
+    "source": "nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv,noheader,nounits (device-level used VRAM for all processes on the GPU)"
+  },
+  "pids_seen": [
+    7473
+  ],
+  "error": null,
+  "started_wall": "2026-12-19T18:44:45Z"
+}

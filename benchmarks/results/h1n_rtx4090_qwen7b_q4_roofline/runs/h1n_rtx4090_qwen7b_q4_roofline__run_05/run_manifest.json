@@ -1,0 +1,206 @@
+{
+  "run_id": "h1n_rtx4090_qwen7b_q4_roofline__run_05",
+  "experiment_id": "h1n_rtx4090_qwen7b_q4_roofline",
+  "repetition_index": 4,
+  "timestamp": "2026-12-19T18:44:53Z",
+  "harness_git_sha": "66f2cfcddbcc8e34f2d89cf3fd5a9f8091e22e4d",
+  "harness_git_dirty": false,
+  "models": [
+    {
+      "role": "primary",
+      "model_id": "Qwen/Qwen2.5-7B-Instruct",
+      "model_revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+      "tokenizer_revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+      "quant": "Q4_K_M",
+      "quant_method": "gguf",
+      "conversion": "Official Qwen GGUF release derived from Qwen/Qwen2.5-7B-Instruct@a09a35458c702b33eeacc393d103063234e8bc28; Q4_K_M, split into two GGUF parts. Both parts are passed together by the harness (llama.cpp loads the split automatically from the first part).",
+      "chat_template_sha": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+      "quant_source": {
+        "repo": "Qwen/Qwen2.5-7B-Instruct-GGUF",
+        "revision": "bb5d59e06d9551d752d08b292a50eb208b07ab1f",
+        "files": [
+          {
+            "name": "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+            "size_bytes": 3993201344,
+            "sha256": "dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db"
+          },
+          {
+            "name": "qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf",
+            "size_bytes": 689872288,
+            "sha256": "539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a"
+          }
+        ]
+      }
+    }
+  ],
+  "runtime": "llama.cpp",
+  "runtime_version": "9000 (1a03cf47f)",
+  "runtime_config": {
+    "adapter": "llama_cpp",
+    "binary": "/workspace/llama.cpp/build/bin/llama-server",
+    "command": [
+      "/workspace/llama.cpp/build/bin/llama-server",
+      "-m",
+      "/workspace/models/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+      "-c",
+      "2048",
+      "-ngl",
+      "99",
+      "-t",
+      "6",
+      "-tb",
+      "6",
+      "-b",
+      "2048",
+      "-ub",
+      "512",
+      "-fa",
+      "auto",
+      "-np",
+      "1",
+      "--seed",
+      "0",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "54619",
+      "--no-webui"
+    ],
+    "endpoint": "/completion",
+    "transport": "http_sse_streaming",
+    "connection_per_request": true,
+    "ignore_eos": true,
+    "cache_prompt": false,
+    "request_defaults": {
+      "n_predict": "<workload.generation_tokens>",
+      "sampling": "<workload.sampling; merged per request>",
+      "stream": true,
+      "cache_prompt": false,
+      "ignore_eos": true,
+      "n_keep": 0,
+      "return_tokens": true
+    },
+    "prompt_token_checks": {
+      "short_512_01": {
+        "expected_pinned_tokenizer": 512,
+        "runtime_tokens": 512,
+        "match": true
+      },
+      "short_512_02": {
+        "expected_pinned_tokenizer": 512,
+        "runtime_tokens": 512,
+        "match": true
+      },
+      "short_512_03": {
+        "expected_pinned_tokenizer": 512,
+        "runtime_tokens": 512,
+        "match": true
+      }
+    },
+    "backend": {
+      "backend": "cuda",
+      "offloaded_layers": 29,
+      "total_layers": 29,
+      "devices": [
+        {
+          "id": 0,
+          "name": "NVIDIA GeForce RTX 4090",
+          "compute_capability": "8.9",
+          "vmm": "yes",
+          "vram_mib": 24082
+        }
+      ],
+      "evidence_lines": [
+        "ggml_cuda_init: found 1 CUDA devices (Total VRAM: 24082 MiB):",
+        "load_tensors: offloading 27 repeating layers to GPU",
+        "load_tensors: offloaded 29/29 layers to GPU"
+      ],
+      "cuda_device_count": 1,
+      "cuda_total_vram_mib": 24082
+    }
+  },
+  "hardware": {
+    "platform": "nvidia",
+    "chip": "AMD Ryzen 9 5900XT 16-Core Processor",
+    "gpu_name": "NVIDIA GeForce RTX 4090",
+    "memory_bytes": 25757220864,
+    "memory_type": "vram",
+    "system_ram_bytes": 67335950336,
+    "os_version": "Ubuntu 24.04.5 LTS (kernel 7.0.0-42-generic)",
+    "driver_version": "595.99.02",
+    "cuda_version": "13.2"
+  },
+  "prompt_tokens": 512,
+  "generation_tokens": 128,
+  "context_length": 2048,
+  "sampling": {
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "top_k": 40,
+    "seed": 0,
+    "min_p": 0.0,
+    "repeat_penalty": 1.0,
+    "presence_penalty": 0.0,
+    "frequency_penalty": 0.0
+  },
+  "warmup_requests": 2,
+  "requests_per_run": 5,
+  "state": "steady-state",
+  "deterministic": true,
+  "seed": 0,
+  "concurrency": 1,
+  "load": {
+    "pattern": "sequential",
+    "open_loop_rate_per_s": null
+  },
+  "measurement_window": {
+    "start_ns": 4129471732466932,
+    "end_ns": 4129475697964556,
+    "duration_s": 3.965497624
+  },
+  "timing_granularity": "client_token",
+  "token_counting": "runtime_usage",
+  "ttft_p50_ms": 69.217899,
+  "ttft_p95_ms": 70.172234,
+  "tpot_p50_ms": 5.703769456692914,
+  "tpot_p95_ms": 5.70661939527559,
+  "decode_tokens_per_sec": 175.32265418381883,
+  "throughput_tokens_per_sec": 161.392102753155,
+  "peak_memory": {
+    "value_bytes": 5101072384,
+    "memory_type": "host_ram_rss",
+    "source": "psutil Process.memory_info().rss sampled every 0.2 s by benchmarks/telemetry.py; process RSS of llama-server (includes file-backed pages of the mmap'd GGUF); not a device-level or whole-system measurement",
+    "scope": "process",
+    "uss_bytes": 5012705280,
+    "vms_bytes": 47836971008,
+    "system_used_peak_bytes": 4691996672,
+    "swap_used_peak_bytes": 939122688,
+    "samples": 38
+  },
+  "cv": {
+    "ttft": {
+      "value": 0.04300850026900425,
+      "population": "requests"
+    },
+    "tpot": {
+      "value": 0.000362520101697865,
+      "population": "requests"
+    },
+    "decode_tokens_per_sec": {
+      "value": 0.0003624418953442376,
+      "population": "requests"
+    }
+  },
+  "p95_basis": "requests",
+  "notes": "started_at=2026-12-19T18:44:45Z; run_dir=runs/h1n_rtx4090_qwen7b_q4_roofline__run_05; output_tokens_total=640; window_seconds=3.9655; content_chunks_per_request=128",
+  "deterministic_outputs_identical": true,
+  "device_memory": {
+    "value_bytes": 5359271936,
+    "memory_type": "vram",
+    "source": "nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv,noheader,nounits (device-level used VRAM for all processes on the GPU)",
+    "scope": "device",
+    "samples": 8,
+    "first_sample_bytes": 66060288,
+    "gpu_total_bytes": 25757220864
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "generated_at": "2026-12-19T18:44:12Z",
+  "experiment_id": "h1n_rtx4090_qwen7b_q4_roofline",
+  "config_source": "/workspace/local-llm-performance-engineering/benchmarks/configs/h1n_rtx4090_qwen7b_q4_roofline.yaml",
+  "command": [
+    "/venv/main/bin/python3",
+    "/workspace/local-llm-performance-engineering/benchmarks/benchmark_runner.py",
+    "--config",
+    "benchmarks/configs/h1n_rtx4090_qwen7b_q4_roofline.yaml"
+  ],
+  "harness_git_sha": "66f2cfcddbcc8e34f2d89cf3fd5a9f8091e22e4d",
+  "harness_git_dirty": false,
+  "python": "3.12.16",
+  "python_executable": "/venv/main/bin/python3",
+  "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.39",
+  "hardware": {
+    "platform": "nvidia",
+    "chip": "AMD Ryzen 9 5900XT 16-Core Processor",
+    "gpu_name": "NVIDIA GeForce RTX 4090",
+    "memory_bytes": 25757220864,
+    "memory_type": "vram",
+    "system_ram_bytes": 67335950336,
+    "os_version": "Ubuntu 24.04.5 LTS (kernel 7.0.0-42-generic)",
+    "driver_version": "595.99.02",
+    "cuda_version": "13.2"
+  },
+  "model_manifest": "model_manifest.json",
+  "model_lock": {
+    "path": "model_lock.yaml",
+    "sha256": "064664715f44a411e2f86fdc5a2a6c56bab387bee6414207fcf0bdc0b2efea1b",
+    "frozen_at": "2026-12-19",
+    "status": "frozen — primary-model selection closed",
+    "machine_record": "model_manifest.json"
+  },
+  "model_verification": {
+    "hashes_checked": 6,
+    "model_path": "/workspace/models/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+    "gguf_paths": [
+      "/workspace/models/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+      "/workspace/models/qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf"
+    ],
+    "tokenizer_dir": "/workspace/models/tokenizer",
+    "frozen_at": "2026-12-19",
+    "lock_matches_manifest": true
+  },
+  "runtime": {
+    "name": "llama.cpp",
+    "adapter": "llama_cpp",
+    "probe": {
+      "binary": "/workspace/llama.cpp/build/bin/llama-server",
+      "resolved_path": "/workspace/llama.cpp/build/bin/llama-server",
+      "binary_sha256": "0e3c82834d223db2deff6a489b1a86d65c6bd67b911b6def1b178e802b92696e",
+      "version_output_tail": "ggml_cuda_init: found 1 CUDA devices (Total VRAM: 24082 MiB):\n  Device 0: NVIDIA GeForce RTX 4090, compute capability 8.9, VMM: yes, VRAM: 24082 MiB\nversion: 9000 (1a03cf47f)\nbuilt with GNU 13.3.0 for Linux x86_64",
+      "version": "9000 (1a03cf47f)"
+    }
+  },
+  "libraries": {
+    "transformers": "4.57.6",
+    "tokenizers": "0.22.2",
+    "psutil": "7.2.2",
+    "PyYAML": "6.0.3",
+    "jsonschema": "4.26.0",
+    "huggingface_hub": "0.36.2"
+  }
+}

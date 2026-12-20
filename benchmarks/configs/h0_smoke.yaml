@@ -1,0 +1,42 @@
+experiment_id: h0_smoke
+title: "Harness smoke test"
+description: >
+  Fast end-to-end validation of the benchmark harness: config loading, model
+  verification, llama.cpp adapter, telemetry, run manifests, summarizer and
+  gate evaluation. Not a reference result; it records no benchmark numbers.
+gate: null
+repetitions: 2
+workload:
+  prompt_set: benchmarks/prompts/short_64.jsonl
+  prompt_tokens: 64
+  generation_tokens: 16
+  context_length: 512
+  warmup_requests: 1
+  requests_per_run: 4
+  state: steady-state
+  deterministic: true
+  concurrency: 1
+  sampling:
+    temperature: 0.0
+    top_p: 1.0
+    top_k: 40
+    seed: 0
+assertions:
+  - field_present:
+      - hardware
+      - runtime_version
+      - models
+      - load
+      - measurement_window
+      - warmup_requests
+      - requests_per_run
+      - timing_granularity
+      - peak_memory
+      - cv
+      - p95_basis
+  - cv_at_most: 0.25
+    metric: tpot
+    severity: warn
+  - relative_difference_at_most: 0.25
+    metric: decode_tokens_per_sec
+    severity: warn

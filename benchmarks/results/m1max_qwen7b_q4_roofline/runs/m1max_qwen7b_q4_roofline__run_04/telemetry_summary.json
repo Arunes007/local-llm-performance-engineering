@@ -1,0 +1,14 @@
+{
+  "samples": 138,
+  "peak_rss_bytes": 5031034880,
+  "peak_uss_bytes": null,
+  "peak_vms_bytes": 506037567488,
+  "peak_system_used_bytes": 26233405440,
+  "peak_swap_used_bytes": 2808479744,
+  "device_memory": null,
+  "pids_seen": [
+    85045
+  ],
+  "error": null,
+  "started_wall": "2026-12-19T17:01:36Z"
+}

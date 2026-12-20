@@ -1,0 +1,57 @@
+experiment_id: h1n_rtx4090_qwen7b_q4_roofline
+title: "RTX 4090 decode vs roofline (Qwen2.5-7B-Instruct Q4_K_M)"
+gate: "Gate 1"
+description: >
+  Same frozen primary GGUF, prompt set, sampling parameters, context length
+  and llama.cpp adapter as m1max_qwen7b_q4_roofline, run on an NVIDIA RTX 4090
+  24 GB with a pinned CUDA build of llama.cpp (commit 1a03cf47f).
+  The runtime binary is the CUDA build at /workspace/llama.cpp/build/bin/llama-server
+  (tools/setup_nvidia_pod.sh); weights are staged outside the checkout with
+  LLM_PERF_MODEL_DIR (tools/fetch_model.py).
+repetitions: 5
+runtime:
+  binary: /workspace/llama.cpp/build/bin/llama-server
+workload:
+  prompt_set: benchmarks/prompts/short_512.jsonl
+  prompt_tokens: 512
+  generation_tokens: 128
+  context_length: 2048
+  warmup_requests: 2
+  requests_per_run: 5
+  state: steady-state
+  deterministic: true
+  concurrency: 1
+  sampling:
+    temperature: 0.0
+    top_p: 1.0
+    top_k: 40
+    seed: 0
+predictions:
+  # tools/roofline_estimator.py --memory-bandwidth-gbps 1008 --context-length 512
+  #   --prompt-tokens 512 --peak-fp16-tflops 165
+  # Idealized batch-1 decode estimate from RTX 4090 theoretical VRAM bandwidth
+  # (1008 GB/s) divided by bytes read per decoded token (4,399,921,120 B):
+  # tensor-level weight traffic 4,370,560,992 B + KV 29,360,128 B at 512 ctx.
+  decode_tokens_per_sec: 229.1
+  source: "roofline_estimate.json (idealized batch-1 decode estimate, RTX 4090 1008 GB/s; H0b tool)"
+assertions:
+  - ratio_in_range: [0.45, 0.85]
+    metric: decode_tokens_per_sec
+    reference: 229.1
+    severity: warn
+  - field_present:
+      - hardware
+      - runtime_version
+      - models
+      - load
+      - measurement_window
+      - warmup_requests
+      - requests_per_run
+      - timing_granularity
+      - peak_memory
+      - device_memory
+      - cv
+      - p95_basis
+  - cv_at_most: 0.05
+    metric: tpot
+    severity: warn

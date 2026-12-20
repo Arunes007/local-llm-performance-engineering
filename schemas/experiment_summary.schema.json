@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local-llm-performance-engineering/schemas/experiment_summary.schema.json",
+  "title": "experiment_summary.json",
+  "description": "Written per experiment by the H0a summarizer from its run_manifest.json files. Consumed by the H3 report generator. Every statistic is aggregated across runs; the per-run source statistic is declared in aggregation.source_statistic. CV population in this artifact is runs only.",
+  "type": "object",
+  "required": [
+    "experiment_id",
+    "repetitions",
+    "run_ids",
+    "aggregation",
+    "p95_basis",
+    "run_level_statistics",
+    "cv"
+  ],
+  "properties": {
+    "experiment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repetitions": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of repeated runs; must equal len(run_ids)."
+    },
+    "run_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "aggregation": {
+      "type": "object",
+      "required": ["level", "source_statistic"],
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "const": "runs",
+          "description": "Statistics in run_level_statistics and cv are computed across repeated runs of the experiment."
+        },
+        "source_statistic": {
+          "type": "object",
+          "required": [
+            "ttft",
+            "tpot",
+            "decode_tokens_per_sec",
+            "throughput_tokens_per_sec"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "ttft": {
+              "const": "run_manifest.ttft_p50_ms",
+              "description": "Each run contributes its request-level median TTFT (run_manifest.ttft_p50_ms). Run-level ttft_median_ms / ttft_p95_ms / cv.ttft aggregate this source statistic across runs; per-run ttft_p95_ms is never aggregated."
+            },
+            "tpot": {
+              "const": "run_manifest.tpot_p50_ms",
+              "description": "Each run contributes its request-level median TPOT (run_manifest.tpot_p50_ms). Run-level tpot_median_ms / tpot_p95_ms / cv.tpot aggregate this source statistic across runs; per-run tpot_p95_ms is never aggregated."
+            },
+            "decode_tokens_per_sec": {
+              "const": "run_manifest.decode_tokens_per_sec",
+              "description": "Each run contributes its median per-request generation rate (run_manifest.decode_tokens_per_sec)."
+            },
+            "throughput_tokens_per_sec": {
+              "const": "run_manifest.throughput_tokens_per_sec",
+              "description": "Each run contributes its aggregate output tokens per second over its measurement window (run_manifest.throughput_tokens_per_sec)."
+            }
+          }
+        }
+      },
+      "description": "Explicit declaration of the per-run source statistic aggregated into this summary. The source statistic is each run's request-level p50 (run_manifest.ttft_p50_ms / tpot_p50_ms); run-level median and p95 are statistics across repeated runs of those per-run values."
+    },
+    "p95_basis": {
+      "const": "runs",
+      "description": "Population the run-level p95 values represent. In experiment_summary.json p95 is across runs; per-request p95 lives in each run_manifest.json with p95_basis=requests or tokens."
+    },
+    "run_level_statistics": {
+      "type": "object",
+      "required": [
+        "ttft_median_ms",
+        "ttft_p95_ms",
+        "tpot_median_ms",
+        "tpot_p95_ms",
+        "decode_tokens_per_sec_median",
+        "throughput_tokens_per_sec_median"
+      ],
+      "properties": {
+        "ttft_median_ms": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Median across runs of the source statistic run_manifest.ttft_p50_ms (each run's request-level median TTFT)."
+        },
+        "ttft_p95_ms": {
+          "type": "number",
+          "minimum": 0,
+          "description": "p95 across runs of the source statistic run_manifest.ttft_p50_ms (each run's request-level median TTFT; NOT the per-run request-level ttft_p95_ms)."
+        },
+        "tpot_median_ms": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Median across runs of the source statistic run_manifest.tpot_p50_ms (each run's request-level median TPOT); null when TPOT is N/A in every run."
+        },
+        "tpot_p95_ms": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "p95 across runs of the source statistic run_manifest.tpot_p50_ms (each run's request-level median TPOT; NOT the per-run request-level tpot_p95_ms); null when TPOT is N/A in every run."
+        },
+        "decode_tokens_per_sec_median": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Median across runs of run_manifest.decode_tokens_per_sec (each run's median per-request generation rate); null when decode rate is N/A."
+        },
+        "throughput_tokens_per_sec_median": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Median across runs of run_manifest.throughput_tokens_per_sec (each run's aggregate output tokens / measurement window)."
+        }
+      }
+    },
+    "cv": {
+      "type": "object",
+      "required": [
+        "ttft",
+        "tpot",
+        "decode_tokens_per_sec",
+        "throughput_tokens_per_sec"
+      ],
+      "properties": {
+        "ttft": {
+          "$ref": "#/$defs/runCvEntry"
+        },
+        "tpot": {
+          "$ref": "#/$defs/runCvEntry"
+        },
+        "decode_tokens_per_sec": {
+          "$ref": "#/$defs/runCvEntry"
+        },
+        "throughput_tokens_per_sec": {
+          "$ref": "#/$defs/runCvEntry"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/runCvEntry"
+      },
+      "description": "Metric-specific CV across runs (population = runs only). Computed from the same per-run source statistics declared in aggregation.source_statistic."
+    },
+    "harness_git_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{7,40}$"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "runCvEntry": {
+      "type": "object",
+      "required": ["value", "population"],
+      "properties": {
+        "value": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "population": {
+          "const": "runs",
+          "description": "Experiment-summary CV population is runs only; requests/tokens belong in run_manifest.json."
+        }
+      }
+    }
+  }
+}

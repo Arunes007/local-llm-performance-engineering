@@ -1,0 +1,216 @@
+{
+  "run_id": "m1max_qwen7b_q4_roofline__run_03",
+  "experiment_id": "m1max_qwen7b_q4_roofline",
+  "repetition_index": 2,
+  "timestamp": "2026-12-19T17:01:36Z",
+  "harness_git_sha": "5aff31e56d4e84a00b08d03f843e04d328cf0d7f",
+  "harness_git_dirty": false,
+  "models": [
+    {
+      "role": "primary",
+      "model_id": "Qwen/Qwen2.5-7B-Instruct",
+      "model_revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+      "tokenizer_revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+      "quant": "Q4_K_M",
+      "quant_method": "gguf",
+      "conversion": "Official Qwen GGUF release derived from Qwen/Qwen2.5-7B-Instruct@a09a35458c702b33eeacc393d103063234e8bc28; Q4_K_M, split into two GGUF parts. Both parts are passed together by the harness (llama.cpp loads the split automatically from the first part).",
+      "chat_template_sha": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+      "quant_source": {
+        "repo": "Qwen/Qwen2.5-7B-Instruct-GGUF",
+        "revision": "bb5d59e06d9551d752d08b292a50eb208b07ab1f",
+        "files": [
+          {
+            "name": "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+            "size_bytes": 3993201344,
+            "sha256": "dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db"
+          },
+          {
+            "name": "qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf",
+            "size_bytes": 689872288,
+            "sha256": "539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a"
+          }
+        ]
+      }
+    }
+  ],
+  "runtime": "llama.cpp",
+  "runtime_version": "9000 (1a03cf47f)",
+  "runtime_config": {
+    "adapter": "llama_cpp",
+    "binary": "llama-server",
+    "command": [
+      "llama-server",
+      "-m",
+      "<repo>/models/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+      "-c",
+      "2048",
+      "-ngl",
+      "99",
+      "-t",
+      "6",
+      "-tb",
+      "6",
+      "-b",
+      "2048",
+      "-ub",
+      "512",
+      "-fa",
+      "auto",
+      "-np",
+      "1",
+      "--seed",
+      "0",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "55248",
+      "--no-webui"
+    ],
+    "endpoint": "/completion",
+    "transport": "http_sse_streaming",
+    "connection_per_request": true,
+    "ignore_eos": true,
+    "cache_prompt": false,
+    "request_defaults": {
+      "n_predict": "<workload.generation_tokens>",
+      "sampling": "<workload.sampling; merged per request>",
+      "stream": true,
+      "cache_prompt": false,
+      "ignore_eos": true,
+      "n_keep": 0,
+      "return_tokens": true
+    },
+    "prompt_token_checks": {
+      "short_512_01": {
+        "expected_pinned_tokenizer": 512,
+        "runtime_tokens": 512,
+        "match": true
+      },
+      "short_512_02": {
+        "expected_pinned_tokenizer": 512,
+        "runtime_tokens": 512,
+        "match": true
+      },
+      "short_512_03": {
+        "expected_pinned_tokenizer": 512,
+        "runtime_tokens": 512,
+        "match": true
+      }
+    },
+    "backend": {
+      "backend": "metal",
+      "offloaded_layers": 29,
+      "total_layers": 29,
+      "devices": [
+        {
+          "id": 0,
+          "name": "MTL0 (Apple M1 Max)"
+        }
+      ],
+      "evidence_lines": [
+        "load_backend: loaded BLAS backend from /opt/homebrew/Cellar/ggml/0.10.2/libexec/libggml-blas.so",
+        "ggml_metal_device_init: tensor API disabled for pre-M5 and pre-A19 devices",
+        "ggml_metal_library_init: using embedded metal library",
+        "ggml_metal_library_init: loaded in 0.012 sec",
+        "ggml_metal_rsets_init: creating a residency set collection (keep_alive = 180 s)",
+        "ggml_metal_device_init: GPU name:   MTL0 (Apple M1 Max)",
+        "ggml_metal_device_init: GPU family: MTLGPUFamilyApple7  (1007)",
+        "ggml_metal_device_init: GPU family: MTLGPUFamilyCommon3 (3003)",
+        "ggml_metal_device_init: GPU family: MTLGPUFamilyMetal4  (5002)",
+        "ggml_metal_device_init: simdgroup reduction   = true",
+        "ggml_metal_device_init: simdgroup matrix mul. = true",
+        "ggml_metal_device_init: has unified memory    = true",
+        "ggml_metal_device_init: has bfloat            = true",
+        "ggml_metal_device_init: has tensor            = false",
+        "ggml_metal_device_init: use residency sets    = true",
+        "ggml_metal_device_init: use shared buffers    = true",
+        "ggml_metal_device_init: recommendedMaxWorkingSetSize  = 26800.60 MB",
+        "load_backend: loaded MTL backend from /opt/homebrew/Cellar/ggml/0.10.2/libexec/libggml-metal.so",
+        "load_backend: loaded CPU backend from /opt/homebrew/Cellar/ggml/0.10.2/libexec/libggml-cpu-apple_m1.so",
+        "load_tensors: offloading 27 repeating layers to GPU",
+        "load_tensors: offloaded 29/29 layers to GPU",
+        "ggml_metal_init: allocating",
+        "ggml_metal_init: found device: Apple M1 Max",
+        "ggml_metal_init: picking default device: Apple M1 Max",
+        "ggml_metal_init: use fusion         = true",
+        "ggml_metal_init: use concurrency    = true",
+        "ggml_metal_init: use graph optimize = true"
+      ]
+    }
+  },
+  "hardware": {
+    "platform": "apple_silicon",
+    "chip": "Apple M1 Max",
+    "gpu_name": "Apple M1 Max",
+    "memory_bytes": 34359738368,
+    "memory_type": "unified_memory",
+    "system_ram_bytes": 34359738368,
+    "os_version": "macOS 27.2.1 (26B131)",
+    "driver_version": null,
+    "cuda_version": null
+  },
+  "prompt_tokens": 512,
+  "generation_tokens": 128,
+  "context_length": 2048,
+  "sampling": {
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "top_k": 40,
+    "seed": 0,
+    "min_p": 0.0,
+    "repeat_penalty": 1.0,
+    "presence_penalty": 0.0,
+    "frequency_penalty": 0.0
+  },
+  "warmup_requests": 2,
+  "requests_per_run": 5,
+  "state": "steady-state",
+  "deterministic": true,
+  "seed": 0,
+  "concurrency": 1,
+  "load": {
+    "pattern": "sequential",
+    "open_loop_rate_per_s": null
+  },
+  "measurement_window": {
+    "start_ns": 1591325046644791,
+    "end_ns": 1591342741239041,
+    "duration_s": 17.69459425
+  },
+  "timing_granularity": "client_token",
+  "token_counting": "runtime_usage",
+  "ttft_p50_ms": 964.636292,
+  "ttft_p95_ms": 979.5288840000001,
+  "tpot_p50_ms": 20.249475716535432,
+  "tpot_p95_ms": 20.31891187559055,
+  "decode_tokens_per_sec": 49.38399462774309,
+  "throughput_tokens_per_sec": 36.169238523228636,
+  "peak_memory": {
+    "value_bytes": 5036343296,
+    "memory_type": "unified_memory",
+    "source": "psutil Process.memory_info().rss sampled every 0.2 s by benchmarks/telemetry.py; process RSS of llama-server (includes file-backed pages of the mmap'd GGUF); not a device-level or whole-system measurement",
+    "scope": "process",
+    "uss_bytes": null,
+    "vms_bytes": 506047168512,
+    "system_used_peak_bytes": 25838272512,
+    "swap_used_peak_bytes": 2808479744,
+    "samples": 138
+  },
+  "cv": {
+    "ttft": {
+      "value": 0.008871947229544746,
+      "population": "requests"
+    },
+    "tpot": {
+      "value": 0.0042638881703411634,
+      "population": "requests"
+    },
+    "decode_tokens_per_sec": {
+      "value": 0.0042651160027796535,
+      "population": "requests"
+    }
+  },
+  "p95_basis": "requests",
+  "notes": "started_at=2026-12-19T17:01:07Z; run_dir=runs/m1max_qwen7b_q4_roofline__run_03; output_tokens_total=640; window_seconds=17.6946; content_chunks_per_request=128",
+  "deterministic_outputs_identical": true
+}

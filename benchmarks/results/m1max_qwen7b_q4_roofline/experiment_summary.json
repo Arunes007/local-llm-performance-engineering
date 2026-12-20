@@ -1,0 +1,49 @@
+{
+  "experiment_id": "m1max_qwen7b_q4_roofline",
+  "repetitions": 5,
+  "run_ids": [
+    "m1max_qwen7b_q4_roofline__run_01",
+    "m1max_qwen7b_q4_roofline__run_02",
+    "m1max_qwen7b_q4_roofline__run_03",
+    "m1max_qwen7b_q4_roofline__run_04",
+    "m1max_qwen7b_q4_roofline__run_05"
+  ],
+  "aggregation": {
+    "level": "runs",
+    "source_statistic": {
+      "ttft": "run_manifest.ttft_p50_ms",
+      "tpot": "run_manifest.tpot_p50_ms",
+      "decode_tokens_per_sec": "run_manifest.decode_tokens_per_sec",
+      "throughput_tokens_per_sec": "run_manifest.throughput_tokens_per_sec"
+    }
+  },
+  "p95_basis": "runs",
+  "run_level_statistics": {
+    "ttft_median_ms": 966.8135,
+    "ttft_p95_ms": 983.9314832,
+    "tpot_median_ms": 20.21835991338583,
+    "tpot_p95_ms": 20.248580442519685,
+    "decode_tokens_per_sec_median": 49.45999597810785,
+    "throughput_tokens_per_sec_median": 36.14579275609227
+  },
+  "cv": {
+    "ttft": {
+      "value": 0.009569096329953515,
+      "population": "runs"
+    },
+    "tpot": {
+      "value": 0.0033366304734599997,
+      "population": "runs"
+    },
+    "decode_tokens_per_sec": {
+      "value": 0.003339944675941679,
+      "population": "runs"
+    },
+    "throughput_tokens_per_sec": {
+      "value": 0.0031003709996719805,
+      "population": "runs"
+    }
+  },
+  "harness_git_sha": "5aff31e56d4e84a00b08d03f843e04d328cf0d7f",
+  "generated_at": "2026-12-19T17:02:33Z"
+}

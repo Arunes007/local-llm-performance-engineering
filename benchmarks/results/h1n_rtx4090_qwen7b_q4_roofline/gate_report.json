@@ -1,0 +1,101 @@
+{
+  "experiment_id": "h1n_rtx4090_qwen7b_q4_roofline",
+  "generated_at": "2026-12-20T10:12:39Z",
+  "harness_git_sha": "66f2cfcddbcc8e34f2d89cf3fd5a9f8091e22e4d",
+  "status": "pass",
+  "summary": {
+    "pass": 3,
+    "warn": 0,
+    "fail": 0
+  },
+  "assertions": [
+    {
+      "type": "ratio_in_range",
+      "config": {
+        "metric": "decode_tokens_per_sec",
+        "reference": 229.1,
+        "low": 0.45,
+        "high": 0.85,
+        "severity": "warn"
+      },
+      "status": "pass",
+      "observed": {
+        "metric": "decode_tokens_per_sec",
+        "value": 175.40991470455333,
+        "ratio": 0.7656478162573258
+      },
+      "expected": {
+        "ratio_in_range": [
+          0.45,
+          0.85
+        ],
+        "reference": 229.1
+      },
+      "message": "run-level median decode_tokens_per_sec=175.410 is 0.766x reference 229.1 (allowed 0.45-0.85); within",
+      "explanation": null
+    },
+    {
+      "type": "field_present",
+      "config": {
+        "fields": [
+          "hardware",
+          "runtime_version",
+          "models",
+          "load",
+          "measurement_window",
+          "warmup_requests",
+          "requests_per_run",
+          "timing_granularity",
+          "peak_memory",
+          "device_memory",
+          "cv",
+          "p95_basis"
+        ]
+      },
+      "status": "pass",
+      "observed": {
+        "runs_checked": 5,
+        "missing": []
+      },
+      "expected": {
+        "fields": [
+          "hardware",
+          "runtime_version",
+          "models",
+          "load",
+          "measurement_window",
+          "warmup_requests",
+          "requests_per_run",
+          "timing_granularity",
+          "peak_memory",
+          "device_memory",
+          "cv",
+          "p95_basis"
+        ]
+      },
+      "message": "all 12 required field(s) present in 5 run manifest(s)",
+      "explanation": null
+    },
+    {
+      "type": "cv_at_most",
+      "config": {
+        "metric": "tpot",
+        "max": 0.05,
+        "severity": "warn"
+      },
+      "status": "pass",
+      "observed": {
+        "metric": "tpot",
+        "cv": 0.0002595968671419825
+      },
+      "expected": {
+        "cv_at_most": 0.05,
+        "metric": "tpot",
+        "population": "runs"
+      },
+      "message": "run-level CV of tpot is 0.0003 (<= 0.05 target); target met",
+      "explanation": null
+    }
+  ],
+  "notes": null
+}

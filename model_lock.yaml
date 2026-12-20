@@ -1,0 +1,143 @@
+# Frozen primary-model lock record for Local LLM Performance Engineering.
+#
+# This is the human-readable lock. model_manifest.json carries the same hashes
+# in the machine-readable form verified by benchmarks/manifest.py before every
+# run. Primary-model selection is closed: frozen 2026-12-19 before Phase 0 /
+# H0a, H0b and H1n runs (FINAL_PLAN.md section 4).
+
+schema_version: "1.0"
+frozen_at: "2026-12-19"
+status: "frozen — primary-model selection closed"
+machine_record: model_manifest.json
+policy: >
+  One primary open-weight model for all cross-hardware comparisons. Frozen
+  before Phase 0 / H0a, H0b and H1n runs; cannot change during production. A
+  secondary model is permitted only for a specific experiment (for example a
+  speculative-decoding draft model), recorded in the run manifest models[]
+  array with role=secondary and excluded from primary comparisons.
+
+primary:
+  role: primary
+  model_id: Qwen/Qwen2.5-7B-Instruct
+  model_revision: a09a35458c702b33eeacc393d103063234e8bc28
+  tokenizer_revision: a09a35458c702b33eeacc393d103063234e8bc28
+  license: Apache-2.0
+  license_source: https://huggingface.co/Qwen/Qwen2.5-7B-Instruct
+  architecture: Qwen2ForCausalLM
+  parameter_class: 7B
+  model_card_parameters: 7.61B
+  context_length_max: 32768
+  hidden_size: 3584
+  num_hidden_layers: 28
+  num_attention_heads: 28
+  num_key_value_heads: 4
+  head_dim: 128
+  vocab_size: 152064
+
+  chat_template:
+    sha256: cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f
+    chars: 2507
+    source: tokenizer_config.json@a09a35458c702b33eeacc393d103063234e8bc28
+    note: >
+      SHA-256 of the exact chat_template string in tokenizer_config.json at the
+      pinned base-model revision. Rendered with the pinned tokenizer by the
+      harness; a runtime applying a different template is not comparable under
+      G8 unless the difference is documented.
+
+  tokenizer_files:
+    tokenizer.json:
+      size_bytes: 7031645
+      sha256: c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539
+    tokenizer_config.json:
+      size_bytes: 7305
+      sha256: 5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583
+    config.json:
+      size_bytes: 663
+      sha256: 7463bb0ea78315365e6c6b74de4e73bbcc8359dfb0c5a737584e077d42c0b03c
+    generation_config.json:
+      size_bytes: 243
+      sha256: 3a8f9087e486054c8a4a08dae2e5a3ba62e23da212b5b8c08bc42cb983c3459f
+
+  artifacts:
+    cross_hardware_gguf:
+      role_in_course: >
+        Primary cross-hardware comparison artifact (M1 Max vs RTX 4090) and
+        shared artifact for llama.cpp vs Ollama runtime comparisons.
+      quant: Q4_K_M
+      quant_method: gguf
+      source_repo: Qwen/Qwen2.5-7B-Instruct-GGUF
+      source_revision: bb5d59e06d9551d752d08b292a50eb208b07ab1f
+      packaging: official two-file split GGUF (00001-of-00002 + 00002-of-00002)
+      conversion: >
+        Official Qwen GGUF release derived from
+        Qwen/Qwen2.5-7B-Instruct@a09a35458c702b33eeacc393d103063234e8bc28;
+        Q4_K_M, split into two GGUF parts. Both parts are passed together by the
+        harness (llama.cpp loads the split automatically from the first part).
+        No local re-conversion or re-quantization is performed.
+      files:
+        - name: qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf
+          size_bytes: 3993201344
+          sha256: dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db
+        - name: qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf
+          size_bytes: 689872288
+          sha256: 539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a
+      total_size_bytes: 4683073632
+      used_by: [llama.cpp, ollama]
+
+    mlx_4bit:
+      role_in_course: >
+        Runtime-comparison artifact for MLX (Module 6), with a documented
+        artifact/format difference from the Q4_K_M GGUF.
+      quant: 4bit
+      quant_method: mlx
+      source_repo: mlx-community/Qwen2.5-7B-Instruct-4bit
+      source_revision: c26a38f6a37d0a51b4e9a1eb3026530fa35d9fed
+      files:
+        - name: model.safetensors
+          size_bytes: 4284346255
+          sha256: 86110f368236b53cf4c2336f991a85703b17bcc60bb75f292b4002ec0219f071
+      conversion_note: >
+        Community MLX 4-bit group quantization, not the official GGUF Q4_K_M
+        artifact. Any comparison row using it must be labelled as a documented
+        format/conversion difference, not a pure runtime effect (G8).
+
+    vllm_awq_int4:
+      role_in_course: >
+        Production-serving comparison artifact for vLLM (Module 7); vLLM
+        serving experiments need not use Q4_K_M.
+      quant: INT4
+      quant_method: awq
+      source_repo: Qwen/Qwen2.5-7B-Instruct-AWQ
+      source_revision: b25037543e9394b818fdfca67ab2a00ecc7dd641
+      conversion_note: >
+        Official Qwen AWQ INT4 artifact with its own provenance. Reported as the
+        production-serving comparison, separate from the primary Q4_K_M
+        cross-hardware row, and labelled as a documented format/conversion
+        difference (G8).
+
+comparison_rules:
+  cross_hardware_primary: >
+    M1 Max (Metal) vs rented RTX 4090 (CUDA) use the identical frozen two-file
+    split Q4_K_M GGUF, tokenizer, chat template, prompt/generation lengths,
+    sampling parameters and context length. Runtime binaries/backends differ and
+    are recorded.
+  runtime_comparisons: >
+    llama.cpp and Ollama use the same cross_hardware_gguf. MLX 4bit and AWQ INT4
+    are documented artifact/conversion differences and are never presented as
+    pure runtime effects.
+  vllm_serving: >
+    The vLLM production-serving comparison need not use Q4_K_M; it uses
+    vllm_awq_int4 and is reported separately from the primary Q4_K_M
+    cross-hardware row.
+  secondary_models: >
+    A secondary model is recorded only for an experiment that specifically
+    requires it, as a role=secondary entry in the run manifest models[] array,
+    and is excluded from primary cross-hardware comparisons.
+
+verification:
+  harness: benchmarks/manifest.py (verify_model_lock + verify_model_artifacts)
+  rule: >
+    Before launching the runtime, every run verifies file sizes and SHA-256
+    hashes against model_manifest.json and verifies that model_lock.yaml records
+    the same model, revisions, artifacts, tokenizer hashes, chat-template hash
+    and licence. Any mismatch aborts the run.

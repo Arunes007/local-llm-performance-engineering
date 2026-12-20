@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0",
+  "frozen_at": "2026-12-19",
+  "policy": "One primary open-weight model for all cross-hardware comparisons. Frozen before Phase 0 / H0a, H0b and H1n runs (FINAL_PLAN.md section 4). Secondary models only for a specific experiment, recorded with role=secondary and excluded from primary cross-hardware comparisons.",
+  "primary": {
+    "role": "primary",
+    "model_id": "Qwen/Qwen2.5-7B-Instruct",
+    "model_revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+    "license": "Apache-2.0",
+    "architecture": "Qwen2ForCausalLM",
+    "parameter_class": "7B",
+    "model_card_parameters": "7.61B",
+    "context_length_max": 32768,
+    "hidden_size": 3584,
+    "num_hidden_layers": 28,
+    "num_attention_heads": 28,
+    "num_key_value_heads": 4,
+    "head_dim": 128,
+    "vocab_size": 152064,
+    "tokenizer_revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+    "tokenizer_files": {
+      "tokenizer.json": {
+        "size_bytes": 7031645,
+        "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
+      },
+      "tokenizer_config.json": {
+        "size_bytes": 7305,
+        "sha256": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583"
+      },
+      "config.json": {
+        "size_bytes": 663,
+        "sha256": "7463bb0ea78315365e6c6b74de4e73bbcc8359dfb0c5a737584e077d42c0b03c"
+      },
+      "generation_config.json": {
+        "size_bytes": 243,
+        "sha256": "3a8f9087e486054c8a4a08dae2e5a3ba62e23da212b5b8c08bc42cb983c3459f"
+      }
+    },
+    "chat_template": {
+      "sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+      "chars": 2507,
+      "source": "tokenizer_config.json@a09a35458c702b33eeacc393d103063234e8bc28",
+      "note": "Hash of the exact chat_template string; rendered with the pinned tokenizer in the harness. A runtime that applies a different template is not comparable under G8 unless the difference is documented."
+    },
+    "default_gguf": {
+      "quant": "Q4_K_M",
+      "quant_method": "gguf",
+      "source_repo": "Qwen/Qwen2.5-7B-Instruct-GGUF",
+      "source_revision": "bb5d59e06d9551d752d08b292a50eb208b07ab1f",
+      "conversion": "Official Qwen GGUF release derived from Qwen/Qwen2.5-7B-Instruct@a09a35458c702b33eeacc393d103063234e8bc28; Q4_K_M, split into two GGUF parts. Both parts are passed together by the harness (llama.cpp loads the split automatically from the first part).",
+      "files": [
+        {
+          "name": "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+          "size_bytes": 3993201344,
+          "sha256": "dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db"
+        },
+        {
+          "name": "qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf",
+          "size_bytes": 689872288,
+          "sha256": "539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a"
+        }
+      ],
+      "total_size_bytes": 4683073632,
+      "used_by": ["llama.cpp", "ollama"]
+    },
+    "runtime_artifacts": {
+      "mlx_4bit": {
+        "quant_method": "mlx",
+        "quant": "4bit",
+        "source_repo": "mlx-community/Qwen2.5-7B-Instruct-4bit",
+        "source_revision": "c26a38f6a37d0a51b4e9a1eb3026530fa35d9fed",
+        "files": [
+          {
+            "name": "model.safetensors",
+            "size_bytes": 4284346255,
+            "sha256": "86110f368236b53cf4c2336f991a85703b17bcc60bb75f292b4002ec0219f071"
+          }
+        ],
+        "comparability_note": "MLX 4-bit group quantization is a documented format/conversion difference from GGUF Q4_K_M; cross-runtime comparison rows must carry this note (G8)."
+      },
+      "awq": {
+        "quant_method": "awq",
+        "quant": "INT4",
+        "source_repo": "Qwen/Qwen2.5-7B-Instruct-AWQ",
+        "source_revision": "b25037543e9394b818fdfca67ab2a00ecc7dd641",
+        "comparability_note": "AWQ INT4 is a documented format/conversion difference from GGUF Q4_K_M; used only for the vLLM serving comparison and labelled accordingly (G8)."
+      }
+    }
+  },
+  "secondary_models": []
+}

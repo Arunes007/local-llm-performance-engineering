@@ -1,0 +1,31 @@
+# Local models and large downloads (weights are never committed)
+models/*.gguf
+models/*.log
+models/*.out
+models/*.chunks/
+models/.*.chunks/
+models/**/*.bin
+models/**/*.safetensors
+models/tokenizer/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+
+# OS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+
+# Secrets
+.env
+.env.*
+*.pem
+
+# Local harness smoke-test output (not a reference result bundle)
+benchmarks/results/h0_smoke/
