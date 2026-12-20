@@ -33,11 +33,11 @@ measured decode divided by an idealized estimate — not bandwidth-utilization o
 measurements. The rest of this post explains what was held constant, how the estimate is computed,
 and why neither number is a general speedup claim.
 
-![M1 Max roofline and repeated-run chart](../benchmarks/results/m1max_qwen7b_q4_roofline/chart.png)
+![M1 Max memory-bandwidth estimate and repeated-run chart](../benchmarks/results/m1max_qwen7b_q4_roofline/chart.png)
 
-![RTX 4090 roofline and repeated-run chart](../benchmarks/results/h1n_rtx4090_qwen7b_q4_roofline/chart.png)
+![RTX 4090 memory-bandwidth estimate and repeated-run chart](../benchmarks/results/h1n_rtx4090_qwen7b_q4_roofline/chart.png)
 
-## Why a roofline?
+## Why a memory-bandwidth estimate?
 
 At batch 1, generating each token means reading the model weights (plus the KV cache) from
 memory. The arithmetic is deliberately simple:
@@ -105,23 +105,15 @@ sampling: temperature 0, top_p 1, top_k 40, seed 0, ignore_eos true, cache_promp
 protocol: 5 runs; 2 warmup + 5 measured requests per run (sequential)
 ```
 
-- **Model:** `Qwen/Qwen2.5-7B-Instruct` @ `a09a35458c702b33eeacc393d103063234e8bc28`, official
-  two-file split GGUF from `Qwen/Qwen2.5-7B-Instruct-GGUF` @
-  `bb5d59e06d9551d752d08b292a50eb208b07ab1f`, Q4_K_M. Every run verifies file sizes and SHA-256
-  hashes against `model_lock.yaml` and `model_manifest.json`; a mismatch aborts before launch.
-- **Tokenizer and chat template:** pinned tokenizer revision; chat-template SHA-256
-  `cd8e9439…527f`; every prompt verified at exactly 512 tokens against the runtime `/tokenize`
-  endpoint.
-- **Runtime:** `llama.cpp` commit `1a03cf47f67be591699d1f0f7ca28e1ed6eb8c7e` (`version: 9000`) on
-  both sides — Homebrew Metal build on macOS (the historical bundle; `tools/setup_macos.sh` builds
-  the same commit from source), and a CUDA build compiled with
-  `-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=89` on the RTX 4090.
-- **Workload:** same three prompt texts, 512 prompt tokens, 128 generated tokens, greedy decoding
-  (`temperature 0`, `top_p 1`, `top_k 40`, `seed 0`), `ignore_eos: true`, context size 2048,
-  `cache_prompt: false`, batch 1, sequential requests (`concurrency: 1`), 6 threads (`-t 6 -tb 6`).
-- **Protocol:** 5 runs per machine; each run has 2 unmeasured warmups followed by 5 measured
-  requests. Output determinism held: outputs were identical for each prompt across all runs.
-- **Gates:** each experiment declares assertions and writes a `gate_report.json`. Both bundles
+- **Integrity and tokenization.** Every run verifies model file sizes and SHA-256 hashes against
+  `model_lock.yaml` and `model_manifest.json`; a mismatch aborts before launch.
+- **Runtime builds.** The M1 Max historical bundle used the Homebrew Metal build
+  (`tools/setup_macos.sh` builds the same pinned commit from source); the RTX 4090 used a CUDA
+  build compiled with `-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=89`.
+- **Workload execution.** The same three prompt texts were used; every prompt was verified at
+  exactly 512 tokens against the runtime `/tokenize` endpoint, requests used 6 threads
+  (`-t 6 -tb 6`), and outputs were identical for each prompt across all runs.
+- **Gates.** Each experiment declares assertions and writes a `gate_report.json`. Both bundles
   pass Gate 1 with 3 pass / 0 warn / 0 fail. The decode / idealized estimate assertion ranges are
   0.45–0.75 for the M1 Max and 0.45–0.85 for the RTX 4090; the declared TPOT CV assertion warns
   above 5%.
@@ -134,13 +126,15 @@ mismatched populations.
 
 ## What the numbers show
 
-**Roofline comparison.** Both machines are strongly memory-bound at batch 1, as expected for a 7B
-Q4_K_M model with a short context. Measured decode is closer to the idealized first-order estimate
-on the RTX 4090 (0.766× vs 0.544×). That is consistent with a dedicated VRAM subsystem and a
-mature CUDA backend with `sm_89` kernels built for this GPU; the M1 Max shares a 400 GB/s
-unified-memory subsystem across CPU and GPU, and Metal kernel/runtime overheads leave a larger
-residual. The roofline model does not identify which overhead dominates; it only tells us how far
-measured decode sits from a first-order estimate.
+**Measured decode vs the memory-bandwidth estimate.** The estimate is motivated by batch-1 decode,
+where a 7B Q4_K_M model with a short context is often expected to be limited by memory traffic.
+Both configurations fall below the idealized first-order estimate: measured decode is closer to it
+on the RTX 4090 (0.766× vs 0.544×). That ordering is consistent with a dedicated VRAM subsystem and
+a mature CUDA backend with `sm_89` kernels built for this GPU, while the M1 Max shares a 400 GB/s
+unified-memory subsystem across CPU and GPU and may also pay more Metal kernel/runtime overhead.
+This experiment does not profile memory-controller utilization or isolate which overhead dominates:
+the estimate is a first-order comparison, not a measurement of how close either machine is to a
+hardware limit.
 
 **Run-to-run stability.** The repeated runs were tightly clustered: per-run decode medians ranged
 from 49.38–49.73 tokens/s on the M1 Max (CV 0.33%) and 175.32–175.43 tokens/s on the RTX 4090
@@ -211,14 +205,12 @@ of Apple Silicon versus NVIDIA:
 - **No thermal or power telemetry.** The rented instance did not expose GPU thermal/power
   telemetry, and neither side has controlled clock or power measurements in this bundle.
 - **One workload.** Batch 1, 512-token prompts, 128 generated tokens, context 2048, Q4_K_M. Other
-  quantizations, context lengths, concurrency levels or runtimes may change the picture. At batch
-  > 1 weights are reused across sequences and aggregate throughput can exceed the single-stream
-  roofline.
-- **Roofline idealizations.** Weight traffic is modeled at tensor level from the checked-in GGUF
-  tensor profile (one embedding row per token, `output.weight` read in full, all other tensors read
-  once; GGUF metadata/alignment excluded); KV-cache traffic is approximated at the initial
-  512-token context, and actual KV-cache read volume grows slightly during generation as context
-  grows. Theoretical bandwidth is not a measured copy bandwidth; the estimator is for dense models
+  quantizations, context lengths, concurrency levels or runtimes may change the picture.
+- **Memory-bandwidth estimate assumptions.** Weight traffic is modeled at tensor level from the
+  checked-in GGUF tensor profile (one embedding row per token, `output.weight` read in full, all
+  other tensors read once; GGUF metadata/alignment excluded); KV-cache traffic is approximated at
+  the initial 512-token context, and actual KV-cache read volume grows slightly during generation
+  as context grows. Theoretical bandwidth is not a measured copy bandwidth; the estimator is for dense models
   only (not MoE). The measured / idealized estimate ratios are first-order comparisons, not
   bandwidth-utilization or memory-efficiency measurements. The host-reported 877.7 GB/s value is
   shown only as an unverified sensitivity check, not used in Gate 1.
@@ -270,7 +262,7 @@ python3 benchmarks/benchmark_runner.py --config benchmarks/configs/m1max_qwen7b_
 # On an NVIDIA GPU host (pinned CUDA build; see docs/nvidia_reproduction_runbook.md):
 python3 benchmarks/benchmark_runner.py --config benchmarks/configs/h1n_rtx4090_qwen7b_q4_roofline.yaml --overwrite
 
-# After the runner finishes, regenerate the roofline estimate and chart (commands in README.md),
+# After the runner finishes, regenerate the memory-bandwidth estimate and chart (commands in README.md),
 # then restore or rewrite the interpretation notes before committing a reproduced bundle.
 ```
 
@@ -278,8 +270,9 @@ python3 benchmarks/benchmark_runner.py --config benchmarks/configs/h1n_rtx4090_q
 (RTX 3090/4080/5090, data-center cards, etc.), open a **Hardware reproduction / methodology
 question** issue in this repository with your hardware details. Reproductions on new
 configurations are how the untested rows in the hardware matrix become evidence — and how we
-check whether the roofline residual generalizes. If you have a methodological question or
-critique of the procedure, open an issue too; substantive questions are welcome.
+check whether the measured gap to the memory-bandwidth estimate generalizes. If you have a
+methodological question or critique of the procedure, open an issue too; substantive questions are
+welcome.
 
 ## Notes
 
