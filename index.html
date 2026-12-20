@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One model, two GPUs, the same llama.cpp commit: what 49.46 vs 175.41 tokens/s actually measures | Local LLM Inference Optimization &amp; Performance Engineering</title>
+  <meta name="description" content="A reproducible cross-hardware benchmark of local LLM decode on an Apple M1 Max and an NVIDIA RTX 4090 using the same Qwen2.5-7B-Instruct Q4_K_M GGUF and pinned llama.cpp commit, with roofline analysis, raw evidence and reproduction steps.">
+  <link rel="canonical" href="https://arunes007.github.io/local-llm-performance-engineering/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="One model, two GPUs, the same llama.cpp commit: what 49.46 vs 175.41 tokens/s actually measures">
+  <meta property="og:description" content="A reproducible cross-hardware benchmark of local LLM decode on an Apple M1 Max and an NVIDIA RTX 4090 using the same Qwen2.5-7B-Instruct Q4_K_M GGUF and pinned llama.cpp commit, with roofline analysis, raw evidence and reproduction steps.">
+  <meta property="og:url" content="https://arunes007.github.io/local-llm-performance-engineering/">
+  <meta property="og:image" content="https://raw.githubusercontent.com/Arunes007/local-llm-performance-engineering/v0.1.0/benchmarks/results/m1max_qwen7b_q4_roofline/chart.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="One model, two GPUs, the same llama.cpp commit: what 49.46 vs 175.41 tokens/s actually measures">
+  <meta name="twitter:description" content="A reproducible cross-hardware benchmark of local LLM decode on an Apple M1 Max and an NVIDIA RTX 4090 using the same Qwen2.5-7B-Instruct Q4_K_M GGUF and pinned llama.cpp commit, with roofline analysis, raw evidence and reproduction steps.">
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/Arunes007/local-llm-performance-engineering/v0.1.0/benchmarks/results/m1max_qwen7b_q4_roofline/chart.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="https://github.com/Arunes007/local-llm-performance-engineering">Local LLM Inference <span>Optimization &amp; Performance Engineering</span></a>
+      <nav aria-label="Project links">
+        <a href="https://github.com/Arunes007/local-llm-performance-engineering">Repository</a>
+        <a href="https://github.com/Arunes007/local-llm-performance-engineering/releases/tag/v0.1.0">Release v0.1.0</a>
+        <a class="nav-cta" href="https://github.com/Arunes007/local-llm-performance-engineering/issues/new/choose">Reproduce</a>
+      </nav>
+    </div>
+  </header>
+  <main class="page">
+    <article class="markdown-body">
+<div class="markdown-heading"><h1 class="heading-element">One model, two GPUs, the same llama.cpp commit: what 49.46 vs 175.41 tokens/s actually measures</h1><a id="user-content-one-model-two-gpus-the-same-llamacpp-commit-what-4946-vs-17541-tokenss-actually-measures" class="anchor" aria-label="Permalink: One model, two GPUs, the same llama.cpp commit: what 49.46 vs 175.41 tokens/s actually measures" href="#one-model-two-gpus-the-same-llamacpp-commit-what-4946-vs-17541-tokenss-actually-measures"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p><em>Can the same Qwen2.5-7B-Instruct model, prompt set, sampling settings and pinned <code>llama.cpp</code>
+commit give a fair comparison between an Apple M1 Max and an NVIDIA RTX 4090? We ran the
+experiment, compared both GPUs against idealized memory-bandwidth estimates, and committed the raw
+artifacts so you can check the arithmetic and rerun it on your own hardware.</em></p>
+<p><em>This post is part of the companion repository for the course <strong>Local LLM Inference Optimization
+&amp; Performance Engineering</strong> — NVIDIA &amp; Apple Silicon: Benchmarking, Quantization, CUDA, Metal,
+llama.cpp, MLX, Ollama, vLLM and Production Serving. Code is Apache-2.0; course content is
+CC BY-NC-SA 4.0.</em></p>
+<p><strong>Repository:</strong> <a href="https://github.com/Arunes007/local-llm-performance-engineering"><code>https://github.com/Arunes007/local-llm-performance-engineering</code></a> · <strong>Release:</strong> <a href="https://github.com/Arunes007/local-llm-performance-engineering/tree/v0.1.0"><code>v0.1.0</code></a></p>
+<div class="markdown-heading"><h2 class="heading-element">The short version</h2><a id="user-content-the-short-version" class="anchor" aria-label="Permalink: The short version" href="#the-short-version"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<table>
+<thead>
+<tr>
+<th>Metric (batch 1, 512-token prompt, 128 generated tokens)</th>
+<th align="right">Apple M1 Max 32 GB</th>
+<th align="right">NVIDIA RTX 4090 24 GB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Runtime</td>
+<td align="right">
+<code>llama.cpp</code> <code>9000 (1a03cf47f)</code>, Metal, 29/29 layers offloaded</td>
+<td align="right">Same commit, CUDA build (<code>GGML_CUDA=ON</code>, <code>sm_89</code>), 29/29 layers offloaded</td>
+</tr>
+<tr>
+<td>Idealized memory-bandwidth estimate</td>
+<td align="right">90.9 tokens/s (400 GB/s theoretical)</td>
+<td align="right">229.1 tokens/s (1008 GB/s theoretical)</td>
+</tr>
+<tr>
+<td><strong>Measured decode median (5 runs)</strong></td>
+<td align="right"><strong>49.46 tokens/s</strong></td>
+<td align="right"><strong>175.41 tokens/s</strong></td>
+</tr>
+<tr>
+<td><strong>Measured / idealized estimate</strong></td>
+<td align="right"><strong>0.544×</strong></td>
+<td align="right"><strong>0.766×</strong></td>
+</tr>
+<tr>
+<td>TTFT (run-level median)</td>
+<td align="right">966.81 ms</td>
+<td align="right">68.98 ms</td>
+</tr>
+<tr>
+<td>TPOT (run-level median)</td>
+<td align="right">20.22 ms</td>
+<td align="right">5.70 ms</td>
+</tr>
+<tr>
+<td>Aggregate throughput (run-level median)</td>
+<td align="right">36.15 tokens/s</td>
+<td align="right">161.53 tokens/s</td>
+</tr>
+<tr>
+<td>CV of decode across runs</td>
+<td align="right">0.33%</td>
+<td align="right">0.026%</td>
+</tr>
+<tr>
+<td>Memory measurement (different scopes; see Memory below)</td>
+<td align="right">Peak process RSS: 5.04 GB; unified-memory system</td>
+<td align="right">Peak host process RSS: 5.10 GB <strong>and</strong> separately sampled device-wide VRAM: 5.36 GB</td>
+</tr>
+</tbody>
+</table>
+<p>On these two recorded configurations, decode is <strong>3.55×</strong> faster on the RTX 4090. More
+interesting than the speed ratio is the gap to the idealized estimate: measured decode is 0.766×
+of the first-order estimate on the CUDA build and 0.544× on the Metal build. Those ratios are
+measured decode divided by an idealized estimate — not bandwidth-utilization or memory-efficiency
+measurements. The rest of this post explains what was held constant, how the estimate is computed,
+and why neither number is a general speedup claim.</p>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://raw.githubusercontent.com/Arunes007/local-llm-performance-engineering/v0.1.0/benchmarks/results/m1max_qwen7b_q4_roofline/chart.png"><img src="https://raw.githubusercontent.com/Arunes007/local-llm-performance-engineering/v0.1.0/benchmarks/results/m1max_qwen7b_q4_roofline/chart.png" alt="M1 Max roofline and repeated-run chart" style="max-width: 100%;"></a></p>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://raw.githubusercontent.com/Arunes007/local-llm-performance-engineering/v0.1.0/benchmarks/results/h1n_rtx4090_qwen7b_q4_roofline/chart.png"><img src="https://raw.githubusercontent.com/Arunes007/local-llm-performance-engineering/v0.1.0/benchmarks/results/h1n_rtx4090_qwen7b_q4_roofline/chart.png" alt="RTX 4090 roofline and repeated-run chart" style="max-width: 100%;"></a></p>
+<div class="markdown-heading"><h2 class="heading-element">Why a roofline?</h2><a id="user-content-why-a-roofline" class="anchor" aria-label="Permalink: Why a roofline?" href="#why-a-roofline"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>At batch 1, generating each token means reading the model weights (plus the KV cache) from
+memory. The arithmetic is deliberately simple:</p>
+<ul>
+<li>Frozen Q4_K_M split GGUF: <strong>4,683,073,632 bytes</strong> on disk (4.683 GB, both files together), of
+which <strong>4,677,120,000 bytes</strong> are tensor data across 339 tensors; the remaining 5,953,632 bytes
+are GGUF metadata and alignment padding that are not read per token.</li>
+<li>Weight traffic per decoded token: <strong>4,370,560,992 bytes</strong>. The embedding tensor
+<code>token_embd.weight</code> (306,561,024 bytes) contributes only one Q4_K row (2,016 bytes) per token,
+while the untied output projection <code>output.weight</code> (447,068,160 bytes, 10.23% of weight traffic)
+and all other tensors are read in full once per token. The checked-in deterministic profile
+<code>gguf_tensor_profile.json</code> (derived read-only from the frozen GGUF headers and tied to the
+manifest SHA-256) is validated by the estimator.</li>
+<li>KV cache at the initial 512-token context: 2 (K,V) × 28 layers × 4 KV heads × 128 head_dim ×
+2 bytes = <strong>57,344 bytes/token</strong>; at 512 tokens that is 29,360,128 bytes (28.0 MiB).</li>
+<li>Bytes read per decoded token at that context: 4,370,560,992 + 29,360,128 =
+<strong>4,399,921,120 bytes</strong> (4.400 GB). The KV share at this context length is only about 0.67%.</li>
+</ul>
+<p>Dividing theoretical memory bandwidth by bytes per token gives an idealized decode estimate:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th align="right">Apple M1 Max</th>
+<th align="right">NVIDIA RTX 4090</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Theoretical bandwidth used</td>
+<td align="right">400 GB/s (unified memory)</td>
+<td align="right">1008 GB/s (VRAM)</td>
+</tr>
+<tr>
+<td>Idealized decode estimate (theoretical GB/s ÷ 4.400 GB/token)</td>
+<td align="right">90.9 tokens/s</td>
+<td align="right">229.1 tokens/s</td>
+</tr>
+<tr>
+<td>Measured median</td>
+<td align="right">49.46 tokens/s</td>
+<td align="right">175.41 tokens/s</td>
+</tr>
+<tr>
+<td>Measured / idealized estimate (frozen 1008 GB/s figure)</td>
+<td align="right">0.544×</td>
+<td align="right">0.766×</td>
+</tr>
+</tbody>
+</table>
+<p>Both inputs to this calculation remain approximations. KV-cache traffic is approximated using the
+initial 512-token context. The actual KV-cache read volume increases slightly during generation as
+the context grows (from 512 toward 640 tokens over 128 generated tokens), so the true KV traffic is
+slightly higher and the idealized estimate slightly lower than shown. Weight traffic is modeled at
+tensor level from the GGUF headers (one embedding row per token; output projection read in full;
+GGUF metadata/alignment excluded) rather than from raw file size. The estimate uses theoretical
+bandwidth, not a sustained-bandwidth benchmark, and remains first-order.</p>
+<p>The estimator is intentionally simple: it uses tensor-level weight traffic and the theoretical
+bandwidth, not a sustained-bandwidth benchmark. The primary ratios in this post and the frozen
+Gate 1 assertion both use the theoretical bandwidth declared in the config (400 GB/s and 1008 GB/s).</p>
+<div class="markdown-heading"><h3 class="heading-element">Sensitivity check: host-reported 877.7 GB/s (not a measurement)</h3><a id="user-content-sensitivity-check-host-reported-8777-gbs-not-a-measurement" class="anchor" aria-label="Permalink: Sensitivity check: host-reported 877.7 GB/s (not a measurement)" href="#sensitivity-check-host-reported-8777-gbs-not-a-measurement"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The Vast.ai instance API metadata recorded for the rented RTX 4090 instance included
+<code>gpu_mem_bw: 877.7</code> GB/s (recorded 2026-12-19 in the project run notes; a raw API response was
+not archived). This is a host/platform-reported metadata value, not a sustained memory-bandwidth
+measurement: we ran no STREAM or copy benchmark, the platform's derivation procedure is not
+documented in our records, and the value was not independently verified. It is independent of
+the LLM inference experiment (it came from marketplace metadata, not runtime telemetry).</p>
+<p>Used only as a sensitivity input, 877.7 GB/s ÷ 4.400 GB/token ≈ 199.5 tokens/s, which would put
+the measured median at ≈0.879× of that reported estimate. That ratio is measured decode divided by
+an idealized estimate, not a bandwidth-utilization or memory-efficiency measurement; it is not used
+in Gate 1 and is not a substitute for the primary 1008 GB/s theoretical comparison.</p>
+<div class="markdown-heading"><h2 class="heading-element">What was held constant</h2><a id="user-content-what-was-held-constant" class="anchor" aria-label="Permalink: What was held constant" href="#what-was-held-constant"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The comparison is only meaningful because the workload and artifact are frozen:</p>
+<div class="highlight highlight-source-yaml"><pre><span class="pl-ent">model</span>: <span class="pl-s">Qwen/Qwen2.5-7B-Instruct @ a09a35458c702b33eeacc393d103063234e8bc28</span>
+<span class="pl-ent">gguf</span>: <span class="pl-s">Qwen/Qwen2.5-7B-Instruct-GGUF @ bb5d59e06d9551d752d08b292a50eb208b07ab1f (Q4_K_M, 2 split files, 4,683,073,632 B)</span>
+<span class="pl-ent">tokenizer</span>: <span class="pl-s">a09a35458c702b33eeacc393d103063234e8bc28 (chat template SHA-256 cd8e9439…527f)</span>
+<span class="pl-ent">runtime</span>: <span class="pl-s">llama.cpp @ 1a03cf47f67be591699d1f0f7ca28e1ed6eb8c7e (version 9000; Metal on macOS, CUDA sm_89 on RTX 4090)</span>
+<span class="pl-ent">workload</span>: <span class="pl-s">512-token prompts × 3; 128 generated tokens; batch 1; concurrency 1; context 2048</span>
+<span class="pl-ent">sampling</span>: <span class="pl-s">temperature 0, top_p 1, top_k 40, seed 0, ignore_eos true, cache_prompt false</span>
+<span class="pl-ent">protocol</span>: <span class="pl-s">5 runs; 2 warmup + 5 measured requests per run (sequential)</span></pre></div>
+<ul>
+<li>
+<strong>Model:</strong> <code>Qwen/Qwen2.5-7B-Instruct</code> @ <code>a09a35458c702b33eeacc393d103063234e8bc28</code>, official
+two-file split GGUF from <code>Qwen/Qwen2.5-7B-Instruct-GGUF</code> @
+<code>bb5d59e06d9551d752d08b292a50eb208b07ab1f</code>, Q4_K_M. Every run verifies file sizes and SHA-256
+hashes against <code>model_lock.yaml</code> and <code>model_manifest.json</code>; a mismatch aborts before launch.</li>
+<li>
+<strong>Tokenizer and chat template:</strong> pinned tokenizer revision; chat-template SHA-256
+<code>cd8e9439…527f</code>; every prompt verified at exactly 512 tokens against the runtime <code>/tokenize</code>
+endpoint.</li>
+<li>
+<strong>Runtime:</strong> <code>llama.cpp</code> commit <code>1a03cf47f67be591699d1f0f7ca28e1ed6eb8c7e</code> (<code>version: 9000</code>) on
+both sides — Homebrew Metal build on macOS (the historical bundle; <code>tools/setup_macos.sh</code> builds
+the same commit from source), and a CUDA build compiled with
+<code>-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=89</code> on the RTX 4090.</li>
+<li>
+<strong>Workload:</strong> same three prompt texts, 512 prompt tokens, 128 generated tokens, greedy decoding
+(<code>temperature 0</code>, <code>top_p 1</code>, <code>top_k 40</code>, <code>seed 0</code>), <code>ignore_eos: true</code>, context size 2048,
+<code>cache_prompt: false</code>, batch 1, sequential requests (<code>concurrency: 1</code>), 6 threads (<code>-t 6 -tb 6</code>).</li>
+<li>
+<strong>Protocol:</strong> 5 runs per machine; each run has 2 unmeasured warmups followed by 5 measured
+requests. Output determinism held: outputs were identical for each prompt across all runs.</li>
+<li>
+<strong>Gates:</strong> each experiment declares assertions and writes a <code>gate_report.json</code>. Both bundles
+pass Gate 1 with 3 pass / 0 warn / 0 fail. The decode / idealized estimate assertion ranges are
+0.45–0.75 for the M1 Max and 0.45–0.85 for the RTX 4090; the declared TPOT CV assertion warns
+above 5%.</li>
+</ul>
+<p>The run protocol, manifest schema and metric definitions are part of the repository. TTFT is
+measured from request dispatch to the first content-bearing SSE chunk (includes queueing and
+prefill). TPOT is computed per request from per-token arrival timestamps, and run-level medians
+and p95s aggregate per-run statistics — never request-level p95s. Schema validation rejects
+mismatched populations.</p>
+<div class="markdown-heading"><h2 class="heading-element">What the numbers show</h2><a id="user-content-what-the-numbers-show" class="anchor" aria-label="Permalink: What the numbers show" href="#what-the-numbers-show"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p><strong>Roofline comparison.</strong> Both machines are strongly memory-bound at batch 1, as expected for a 7B
+Q4_K_M model with a short context. Measured decode is closer to the idealized first-order estimate
+on the RTX 4090 (0.766× vs 0.544×). That is consistent with a dedicated VRAM subsystem and a
+mature CUDA backend with <code>sm_89</code> kernels built for this GPU; the M1 Max shares a 400 GB/s
+unified-memory subsystem across CPU and GPU, and Metal kernel/runtime overheads leave a larger
+residual. The roofline model does not identify which overhead dominates; it only tells us how far
+measured decode sits from a first-order estimate.</p>
+<p><strong>Run-to-run stability.</strong> The repeated runs were tightly clustered: per-run decode medians ranged
+from 49.38–49.73 tokens/s on the M1 Max (CV 0.33%) and 175.32–175.43 tokens/s on the RTX 4090
+(CV 0.026%). Low variance does not mean the result generalizes to other workloads; it means this
+harness measured a stable operating point on each recorded configuration. The right-hand panel of
+each chart above plots these individual run medians; the same values are tabulated here:</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th align="right">M1 Max decode (tokens/s)</th>
+<th align="right">RTX 4090 decode (tokens/s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td align="right">49.73</td>
+<td align="right">175.41</td>
+</tr>
+<tr>
+<td>2</td>
+<td align="right">49.46</td>
+<td align="right">175.43</td>
+</tr>
+<tr>
+<td>3</td>
+<td align="right">49.38</td>
+<td align="right">175.42</td>
+</tr>
+<tr>
+<td>4</td>
+<td align="right">49.39</td>
+<td align="right">175.36</td>
+</tr>
+<tr>
+<td>5</td>
+<td align="right">49.69</td>
+<td align="right">175.32</td>
+</tr>
+<tr>
+<td><strong>Median</strong></td>
+<td align="right"><strong>49.46</strong></td>
+<td align="right"><strong>175.41</strong></td>
+</tr>
+<tr>
+<td>Range</td>
+<td align="right">49.38–49.73</td>
+<td align="right">175.32–175.43</td>
+</tr>
+<tr>
+<td>CV across runs</td>
+<td align="right">0.33%</td>
+<td align="right">0.026%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>TTFT and aggregate throughput.</strong> TTFT (966.81 ms vs 68.98 ms) includes prefill of 512 prompt
+tokens; it is not just decode speed. Decode rate measures only token generation, while aggregate
+throughput covers the full measurement window, including prompt processing and gaps between
+requests:</p>
+<pre lang="text"><code>request 1: [ prefill 512 tokens -&gt; first token ][ decode 127 more tokens ][ gap ]
+request 2: [ prefill 512 tokens -&gt; first token ][ decode 127 more tokens ][ gap ] ...
+measurement window: |&lt;------------ 5 measured requests, 640 output tokens ------------&gt;|
+
+decode tokens/s      = per-request generation rate (excludes prefill and gaps)
+throughput tokens/s  = 640 output tokens / total measurement-window duration
+</code></pre>
+<p><code>llama.cpp</code>'s own server log for run 1 reports prompt evaluation of 957.7 ms on the M1 Max and
+40.4 ms on the RTX 4090, with generation rates of 50.11 and 176.75 tokens/s respectively — close
+to client-side observations. Aggregate throughput over the whole measurement window is lower
+than the decode-only rate (36.15 vs 49.46 tokens/s on the M1 Max; 161.53 vs 175.41 tokens/s on
+the RTX 4090) because the window also includes prompt processing and gaps between requests.</p>
+<p><strong>Memory.</strong> Memory measurements use different scopes on the two systems and must not be read as
+equivalent:</p>
+<table>
+<thead>
+<tr>
+<th>Hardware</th>
+<th>Memory measurement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Apple M1 Max 32 GB</td>
+<td>Peak process RSS (5.04 GB); unified-memory system</td>
+</tr>
+<tr>
+<td>NVIDIA RTX 4090 24 GB</td>
+<td>Peak host process RSS (5.10 GB) and separately sampled device-wide VRAM (5.36 GB)</td>
+</tr>
+</tbody>
+</table>
+<p>The M1 Max figure is the peak process RSS of <code>llama-server</code> in unified memory. On the RTX 4090,
+host process RSS peaked at 5.10 GB, while <code>nvidia-smi</code> device VRAM usage (<code>memory.used</code>, sampled
+at 1 Hz; first sample 66 MB) peaked at 5.36 GB. Those RTX figures have different scopes — host
+process memory vs device-wide usage across all processes — and must not be added or treated as
+equivalent. Both are consistent with the 4.68 GB model plus KV cache and runtime buffers
+resident without swapping during measured requests.</p>
+<div class="markdown-heading"><h2 class="heading-element">What this does not say</h2><a id="user-content-what-this-does-not-say" class="anchor" aria-label="Permalink: What this does not say" href="#what-this-does-not-say"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>This is evidence for <strong>two recorded configurations and one workload</strong>, not a general benchmark
+of Apple Silicon versus NVIDIA:</p>
+<ul>
+<li>
+<strong>One host each.</strong> The M1 Max is a 32 GB MacBookPro18,2 on macOS 27.2.1. The RTX 4090 is a
+rented on-demand Linux instance with an AMD Ryzen 9 5900XT 32 vCPU host CPU, 64 GB RAM,
+Ubuntu 24.04.5, NVIDIA driver 595.99.02, and <code>llama.cpp</code> compiled with CUDA 12.8.93 (<code>nvcc</code>).
+<code>hardware.cuda_version</code> records <code>13.2</code> because that is what <code>nvidia-smi</code> reports as the
+driver's maximum supported CUDA version; it is not the toolkit used to compile the server.</li>
+<li>
+<strong>Container image provenance.</strong> The RTX 4090 run used a container image built from
+<code>nvidia/cuda:12.8.1-cudnn-devel-ubuntu24.04</code>; the image tag was recorded but the registry digest
+was not captured (the historical bundle predates container digest capture). Future container
+runs record a resolved <code>sha256:</code> digest in <code>environment.json</code> and fail fast without one.</li>
+<li>
+<strong>No thermal or power telemetry.</strong> The rented instance did not expose GPU thermal/power
+telemetry, and neither side has controlled clock or power measurements in this bundle.</li>
+<li>
+<strong>One workload.</strong> Batch 1, 512-token prompts, 128 generated tokens, context 2048, Q4_K_M. Other
+quantizations, context lengths, concurrency levels or runtimes may change the picture. At batch
+<blockquote>
+<p>1 weights are reused across sequences and aggregate throughput can exceed the single-stream
+roofline.</p>
+</blockquote>
+</li>
+<li>
+<strong>Roofline idealizations.</strong> Weight traffic is modeled at tensor level from the checked-in GGUF
+tensor profile (one embedding row per token, <code>output.weight</code> read in full, all other tensors read
+once; GGUF metadata/alignment excluded); KV-cache traffic is approximated at the initial
+512-token context, and actual KV-cache read volume grows slightly during generation as context
+grows. Theoretical bandwidth is not a measured copy bandwidth; the estimator is for dense models
+only (not MoE). The measured / idealized estimate ratios are first-order comparisons, not
+bandwidth-utilization or memory-efficiency measurements. The host-reported 877.7 GB/s value is
+shown only as an unverified sensitivity check, not used in Gate 1.</li>
+<li>
+<strong>Shared datacenter GPU.</strong> Device VRAM is device-level across all processes; the 66 MB first
+sample suggests a quiet baseline, but the host is not a dedicated lab machine.</li>
+<li>
+<strong>Clean-checkout verification, not independent replication.</strong> A detached clean worktree on the
+same M1 Max setup reran the procedure and passed Gate 1 with 49.33 tokens/s (−0.27% vs the
+committed 49.46), 0.543× of the idealized estimate and CV 1.22%. This is a second execution of
+the procedure on the same M1 Max — a reproducibility signal, not independent external
+reproduction on another machine or by another party. The committed bundle remains the canonical reference. Both
+bundles record the harness commit used at run time in their <code>environment.json</code>; those commits
+predate the single public release commit.</li>
+</ul>
+<div class="markdown-heading"><h2 class="heading-element">Reproduce it or run it on your hardware</h2><a id="user-content-reproduce-it-or-run-it-on-your-hardware" class="anchor" aria-label="Permalink: Reproduce it or run it on your hardware" href="#reproduce-it-or-run-it-on-your-hardware"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>Everything is in the repository:</p>
+<ul>
+<li>M1 Max bundle: <a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/benchmarks/results/m1max_qwen7b_q4_roofline"><code>benchmarks/results/m1max_qwen7b_q4_roofline/</code></a> —
+<a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/benchmarks/results/m1max_qwen7b_q4_roofline/interpretation.md"><code>interpretation.md</code></a>
+</li>
+<li>RTX 4090 bundle: <a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/benchmarks/results/h1n_rtx4090_qwen7b_q4_roofline"><code>benchmarks/results/h1n_rtx4090_qwen7b_q4_roofline/</code></a> —
+<a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/benchmarks/results/h1n_rtx4090_qwen7b_q4_roofline/interpretation.md"><code>interpretation.md</code></a>
+</li>
+<li>Model lock: <a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/model_lock.yaml"><code>model_lock.yaml</code></a> and
+<a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/model_manifest.json"><code>model_manifest.json</code></a>
+</li>
+<li>Harness and clean-checkout procedure: <a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/README.md"><code>README.md</code></a>
+</li>
+<li>NVIDIA GPU reproduction runbook: <a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/docs/nvidia_reproduction_runbook.md"><code>docs/nvidia_reproduction_runbook.md</code></a>
+</li>
+<li>Hardware coverage (tested vs untested): <a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/docs/hardware_matrix.md"><code>docs/hardware_matrix.md</code></a>
+</li>
+</ul>
+<p>Each bundle contains the experiment config, environment record, five run directories with
+schema-validated <code>run_manifest.json</code>, raw request logs, warmup logs, telemetry, server logs,
+<code>experiment_summary.json</code>, <code>gate_report.json</code>, <code>roofline_estimate.json</code>, <code>chart.png</code> and the
+interpretation notes. A full RTX 4090 reproduction — instance start to teardown — took about
+11 minutes.</p>
+<blockquote>
+<p><strong>Warning — <code>--overwrite</code> replaces the committed reference bundle in place</strong>, including its
+<code>chart.png</code> and <code>interpretation.md</code>. Work in a fresh clone/worktree, or back up the bundle
+first:</p>
+<p><code>cp -R benchmarks/results/&lt;experiment_id&gt; /tmp/&lt;experiment_id&gt;.reference-backup</code></p>
+</blockquote>
+<p>The core reproduction loop is:</p>
+<div class="highlight highlight-source-shell"><pre>python3 -m unittest discover -s tests -t <span class="pl-c1">.</span>   <span class="pl-c"><span class="pl-c">#</span> 69 tests, no GPU required</span>
+python3 tools/derive_gguf_tensor_profile.py --check
+
+<span class="pl-c"><span class="pl-c">#</span> On an Apple Silicon Mac (Metal build of the pinned commit; --overwrite replaces the bundle in place):</span>
+python3 benchmarks/benchmark_runner.py --config benchmarks/configs/m1max_qwen7b_q4_roofline.yaml --overwrite
+
+<span class="pl-c"><span class="pl-c">#</span> On an NVIDIA GPU host (pinned CUDA build; see docs/nvidia_reproduction_runbook.md):</span>
+python3 benchmarks/benchmark_runner.py --config benchmarks/configs/h1n_rtx4090_qwen7b_q4_roofline.yaml --overwrite
+
+<span class="pl-c"><span class="pl-c">#</span> After the runner finishes, regenerate the roofline estimate and chart (commands in README.md),</span>
+<span class="pl-c"><span class="pl-c">#</span> then restore or rewrite the interpretation notes before committing a reproduced bundle.</span></pre></div>
+<p><strong>Have other hardware?</strong> If you have a different Mac (M1/M2/M3/M4, Pro/Max/Ultra) or NVIDIA GPU
+(RTX 3090/4080/5090, data-center cards, etc.), open a <strong>Hardware reproduction / methodology
+question</strong> issue in this repository with your hardware details. Reproductions on new
+configurations are how the untested rows in the hardware matrix become evidence — and how we
+check whether the roofline residual generalizes. If you have a methodological question or
+critique of the procedure, open an issue too; substantive questions are welcome.</p>
+<div class="markdown-heading"><h2 class="heading-element">Notes</h2><a id="user-content-notes" class="anchor" aria-label="Permalink: Notes" href="#notes"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<ul>
+<li>This is the <code>v0.1.0</code> artifact release: a benchmark harness and two reference bundles. Nothing here
+guarantees a speedup on other hardware or workloads.</li>
+<li>The measured values and tensor profile use the same frozen Q4_K_M GGUF on both machines (the
+canonical cross-hardware artifact). Future runtime or quantization comparisons (Ollama, MLX
+4-bit, AWQ INT4, vLLM) will be reported separately and will document artifact differences
+(separately pinned, non-byte-identical quantized artifacts) rather than presenting them as pure
+runtime effects; v0.1.0 implements only the <code>llama_cpp</code> adapter.</li>
+<li>Repository code is Apache-2.0; course content is CC BY-NC-SA 4.0. Model weights are not
+redistributed; see the upstream model licence.</li>
+<li>The companion repository is the source of truth. All numbers above come from the committed
+bundles listed in this post.</li>
+</ul>
+
+
+<section class="repro-cta" aria-labelledby="repro-cta-title">
+  <h2 id="repro-cta-title">Have an Apple Silicon Mac or NVIDIA GPU?</h2>
+  <p>Independent reproductions are the most useful next evidence for this benchmark. You do not
+  need results yet — an offer to run the harness with your hardware details is enough to start.</p>
+  <p><strong>Please do not attach model weights, API keys, credentials or private data.</strong></p>
+  <div class="cta-actions">
+    <a class="button button-primary" href="https://github.com/Arunes007/local-llm-performance-engineering/issues/new/choose">Open a reproduction issue</a>
+    <a class="button" href="https://github.com/Arunes007/local-llm-performance-engineering">View the repository</a>
+    <a class="button" href="https://github.com/Arunes007/local-llm-performance-engineering/tree/v0.1.0">Browse release v0.1.0</a>
+  </div>
+</section>
+
+    </article>
+    <footer class="site-footer">
+      <p>Published from <a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/docs/cross_hardware_post.md">docs/cross_hardware_post.md</a>
+      at release <a href="https://github.com/Arunes007/local-llm-performance-engineering/tree/v0.1.0">v0.1.0</a>.</p>
+      <p>Repository code is Apache-2.0; course content is CC BY-NC-SA 4.0. Model weights are not redistributed.</p>
+    </footer>
+  </main>
+</body>
+</html>
