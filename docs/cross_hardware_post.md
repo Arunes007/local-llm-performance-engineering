@@ -126,15 +126,13 @@ mismatched populations.
 
 ## What the numbers show
 
-**Measured decode vs the memory-bandwidth estimate.** The estimate is motivated by batch-1 decode,
-where a 7B Q4_K_M model with a short context is often expected to be limited by memory traffic.
-Both configurations fall below the idealized first-order estimate: measured decode is closer to it
-on the RTX 4090 (0.766× vs 0.544×). That ordering is consistent with a dedicated VRAM subsystem and
-a mature CUDA backend with `sm_89` kernels built for this GPU, while the M1 Max shares a 400 GB/s
-unified-memory subsystem across CPU and GPU and may also pay more Metal kernel/runtime overhead.
-This experiment does not profile memory-controller utilization or isolate which overhead dominates:
-the estimate is a first-order comparison, not a measurement of how close either machine is to a
-hardware limit.
+**Memory-bandwidth estimate comparison.** Batch-1 decode of a 7B Q4_K_M model is expected to be
+substantially influenced by model-weight movement. Measured decode is closer to the first-order
+memory-bandwidth estimate on the RTX 4090 (0.766×) than on the M1 Max (0.544×). This is consistent
+with differences in their memory subsystems and inference implementations, but the experiment does
+not isolate the contribution of memory bandwidth, kernel efficiency, scheduling or other runtime
+overheads. This estimate does not identify which overhead dominates; it only tells us how measured
+decode compares with a first-order theoretical reference.
 
 **Run-to-run stability.** The repeated runs were tightly clustered: per-run decode medians ranged
 from 49.38–49.73 tokens/s on the M1 Max (CV 0.33%) and 175.32–175.43 tokens/s on the RTX 4090
