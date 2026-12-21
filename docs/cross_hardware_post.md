@@ -6,16 +6,20 @@
 
 ## Why run this comparison?
 
-Running an AI language model on your own computer is becoming increasingly practical, but the experience can vary considerably depending on the hardware. A model might generate text quickly on one machine and take noticeably longer on another, even when both can run the same model.
+Running an AI language model on your own computer is becoming increasingly practical, but performance can vary considerably depending on the hardware. The same model might generate text quickly on one machine and take noticeably longer on another.
 
-I wanted to understand that difference through a controlled experiment. The comparison was between:
+Understanding these differences is important not just for comparing hardware, but also for optimizing an LLM for a particular platform. Before tuning inference settings, experimenting with different runtimes or applying hardware-specific optimizations, we need a reliable baseline to understand how the model performs and measure whether those changes actually help.
+
+I wanted to explore this through a controlled experiment comparing:
 
 - An Apple MacBook Pro with an M1 Max and 32 GB of unified memory.
 - An NVIDIA RTX 4090 with 24 GB of video memory.
 
-Both ran the same Qwen2.5-7B-Instruct model, using the same quantized Q4_K_M model files and the same version of `llama.cpp`.
+Both machines ran the same Qwen2.5-7B-Instruct model, using the same Q4_K_M quantized model files and the same pinned version of `llama.cpp`.
 
-The objective was not simply to find out which GPU was faster. It was to measure several aspects of inference performance and see how the results compared with a simple theoretical reference.
+The objective was not simply to find out which GPU was faster. It was to measure different aspects of inference performance, understand how the two configurations behaved and compare the results against a simple theoretical reference.
+
+**This experiment establishes a reproducible performance baseline. That baseline is the starting point for evaluating hardware-specific optimizations and understanding how much improvement different techniques actually deliver.**
 
 ## The results
 
