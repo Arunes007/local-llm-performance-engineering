@@ -34,14 +34,16 @@
 <p><em>We ran the same local language model on an Apple M1 Max and an NVIDIA RTX 4090. The NVIDIA system generated tokens faster, but the interesting part is understanding what we measured, why the results differ, and how much we can conclude from one experiment.</em></p>
 <p><strong>Repository:</strong> <a href="https://github.com/Arunes007/local-llm-performance-engineering"><code>https://github.com/Arunes007/local-llm-performance-engineering</code></a> · <strong>Release:</strong> <a href="https://github.com/Arunes007/local-llm-performance-engineering/tree/v0.1.0"><code>v0.1.0</code></a></p>
 <div class="markdown-heading"><h2 class="heading-element">Why run this comparison?</h2><a id="user-content-why-run-this-comparison" class="anchor" aria-label="Permalink: Why run this comparison?" href="#why-run-this-comparison"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>Running an AI language model on your own computer is becoming increasingly practical, but the experience can vary considerably depending on the hardware. A model might generate text quickly on one machine and take noticeably longer on another, even when both can run the same model.</p>
-<p>I wanted to understand that difference through a controlled experiment. The comparison was between:</p>
+<p>Running an AI language model on your own computer is becoming increasingly practical, but performance can vary considerably depending on the hardware. The same model might generate text quickly on one machine and take noticeably longer on another.</p>
+<p>Understanding these differences is important not just for comparing hardware, but also for optimizing an LLM for a particular platform. Before tuning inference settings, experimenting with different runtimes or applying hardware-specific optimizations, we need a reliable baseline to understand how the model performs and measure whether those changes actually help.</p>
+<p>I wanted to explore this through a controlled experiment comparing:</p>
 <ul>
 <li>An Apple MacBook Pro with an M1 Max and 32 GB of unified memory.</li>
 <li>An NVIDIA RTX 4090 with 24 GB of video memory.</li>
 </ul>
-<p>Both ran the same Qwen2.5-7B-Instruct model, using the same quantized Q4_K_M model files and the same version of <code>llama.cpp</code>.</p>
-<p>The objective was not simply to find out which GPU was faster. It was to measure several aspects of inference performance and see how the results compared with a simple theoretical reference.</p>
+<p>Both machines ran the same Qwen2.5-7B-Instruct model, using the same Q4_K_M quantized model files and the same pinned version of <code>llama.cpp</code>.</p>
+<p>The objective was not simply to find out which GPU was faster. It was to measure different aspects of inference performance, understand how the two configurations behaved and compare the results against a simple theoretical reference.</p>
+<p><strong>This experiment establishes a reproducible performance baseline. That baseline is the starting point for evaluating hardware-specific optimizations and understanding how much improvement different techniques actually deliver.</strong></p>
 <div class="markdown-heading"><h2 class="heading-element">The results</h2><a id="user-content-the-results" class="anchor" aria-label="Permalink: The results" href="#the-results"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <table>
 <thead>
