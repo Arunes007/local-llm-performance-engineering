@@ -31,20 +31,22 @@
   <main class="page">
     <article class="markdown-body">
 <div class="markdown-heading"><h1 class="heading-element">One Model, Two GPUs: Comparing LLM Inference Performance on Apple M1 Max and NVIDIA RTX 4090</h1><a id="user-content-one-model-two-gpus-comparing-llm-inference-performance-on-apple-m1-max-and-nvidia-rtx-4090" class="anchor" aria-label="Permalink: One Model, Two GPUs: Comparing LLM Inference Performance on Apple M1 Max and NVIDIA RTX 4090" href="#one-model-two-gpus-comparing-llm-inference-performance-on-apple-m1-max-and-nvidia-rtx-4090"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p><em>We ran the same local language model on an Apple M1 Max and an NVIDIA RTX 4090, measuring 49.46 and 175.41 tokens per second respectively. The NVIDIA system generated tokens faster, but the more interesting questions are how we measured that difference, what the results tell us about LLM inference performance, and how broadly these findings apply beyond the two configurations we tested.</em></p>
+<p><em>I ran the same local language model on an Apple M1 Max and an NVIDIA RTX 4090, measuring 49.46 and 175.41 tokens per second respectively. The NVIDIA system generated tokens faster, but the more interesting questions are how I measured that difference, what the results tell us about LLM inference performance, and what explains the gap between prompt processing and token generation.</em></p>
 <p><strong>Repository:</strong> <a href="https://github.com/Arunes007/local-llm-performance-engineering"><code>https://github.com/Arunes007/local-llm-performance-engineering</code></a> · <strong>Release:</strong> <a href="https://github.com/Arunes007/local-llm-performance-engineering/tree/v0.1.0"><code>v0.1.0</code></a></p>
+<hr>
 <div class="markdown-heading"><h2 class="heading-element">Why run this comparison?</h2><a id="user-content-why-run-this-comparison" class="anchor" aria-label="Permalink: Why run this comparison?" href="#why-run-this-comparison"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>Running an AI language model on your own computer is becoming increasingly practical, but performance can vary considerably depending on the hardware. The same model might generate text quickly on one machine and take noticeably longer on another.</p>
-<p>Understanding these differences is important not just for comparing hardware, but also for optimizing an LLM for a particular platform. Before tuning inference settings, experimenting with different runtimes or applying hardware-specific optimizations, we need a reliable baseline to understand how the model performs and measure whether those changes actually help.</p>
-<p>I wanted to explore this through a controlled experiment comparing:</p>
+<p>Running an AI language model on your own computer is becoming increasingly practical, but its performance can vary considerably depending on the hardware.</p>
+<p>The same model might generate text quickly on one machine and take noticeably longer on another. Understanding these differences is important not just for comparing hardware, but also for optimizing an LLM for a particular platform.</p>
+<p>Before tuning inference settings, experimenting with different runtimes or applying hardware-specific optimizations, I need a reliable baseline. Without one, it is difficult to know where performance can be improved or whether an optimization actually makes a difference.</p>
+<p>I designed this experiment to establish that baseline using two configurations:</p>
 <ul>
 <li>An Apple MacBook Pro with an M1 Max and 32 GB of unified memory.</li>
 <li>An NVIDIA RTX 4090 with 24 GB of video memory.</li>
 </ul>
-<p>Both machines ran the same Qwen2.5-7B-Instruct model, using the same Q4_K_M quantized model files and the same pinned version of <code>llama.cpp</code>.</p>
-<p>The objective was not simply to find out which GPU was faster. It was to measure different aspects of inference performance, understand how the two configurations behaved and compare the results against a simple theoretical reference.</p>
-<p><strong>This experiment establishes a reproducible performance baseline. That baseline is the starting point for evaluating hardware-specific optimizations and understanding how much improvement different techniques actually deliver.</strong></p>
-<div class="markdown-heading"><h2 class="heading-element">The results</h2><a id="user-content-the-results" class="anchor" aria-label="Permalink: The results" href="#the-results"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>Both machines ran the same Qwen2.5-7B-Instruct model, using the same Q4_K_M quantized GGUF files and the same pinned version of <code>llama.cpp</code>.</p>
+<p>The objective was not simply to find out which GPU was faster. I wanted to measure different aspects of inference performance, understand how the two configurations behaved and compare the results against a simplified theoretical reference.</p>
+<div class="markdown-heading"><h2 class="heading-element">What did the benchmark show?</h2><a id="user-content-what-did-the-benchmark-show" class="anchor" aria-label="Permalink: What did the benchmark show?" href="#what-did-the-benchmark-show"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The results were:</p>
 <table>
 <thead>
 <tr>
@@ -55,24 +57,24 @@
 </thead>
 <tbody>
 <tr>
-<td>Decode speed (tokens generated per second)</td>
-<td align="right"><strong>49.46</strong></td>
-<td align="right"><strong>175.41</strong></td>
+<td>Decode speed</td>
+<td align="right">49.46 tokens/s</td>
+<td align="right"><strong>175.41 tokens/s</strong></td>
 </tr>
 <tr>
-<td>Time to first token</td>
+<td>Time to first token (TTFT)</td>
 <td align="right">966.81 ms</td>
-<td align="right">68.98 ms</td>
+<td align="right"><strong>68.98 ms</strong></td>
 </tr>
 <tr>
-<td>Time per output token</td>
+<td>Time per output token (TPOT)</td>
 <td align="right">20.22 ms</td>
-<td align="right">5.70 ms</td>
+<td align="right"><strong>5.70 ms</strong></td>
 </tr>
 <tr>
 <td>Aggregate throughput</td>
 <td align="right">36.15 tokens/s</td>
-<td align="right">161.53 tokens/s</td>
+<td align="right"><strong>161.53 tokens/s</strong></td>
 </tr>
 <tr>
 <td>Idealized memory-bandwidth estimate</td>
@@ -82,103 +84,234 @@
 </tbody>
 </table>
 <p>The RTX 4090 generated tokens approximately <strong>3.55 times faster</strong> than the M1 Max in this experiment.</p>
-<p>That is a substantial difference. However, token generation speed is only one part of the experience. Let's look at what these measurements actually mean.</p>
-<div class="markdown-heading"><h2 class="heading-element">Understanding the measurements</h2><a id="user-content-understanding-the-measurements" class="anchor" aria-label="Permalink: Understanding the measurements" href="#understanding-the-measurements"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>But the difference in time to the first response was even more striking. In this benchmark, the M1 Max took approximately 14 times longer to produce its first token.</p>
+<p>Aggregate throughput also shows a larger difference than decode speed alone: approximately 4.47 times in this workload.</p>
+<p>These results tell different parts of the story. To understand why, it helps to look at how a language model processes a request.</p>
+<div class="markdown-heading"><h2 class="heading-element">Prompt processing and token generation are different stages</h2><a id="user-content-prompt-processing-and-token-generation-are-different-stages" class="anchor" aria-label="Permalink: Prompt processing and token generation are different stages" href="#prompt-processing-and-token-generation-are-different-stages"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>When you send a prompt to a language model, two broad stages take place.</p>
-<p>First, the model processes your prompt and prepares to generate a response. Then it starts generating the response, one token at a time. A token is a small piece of text; it can be a complete word, part of a word or a punctuation mark.</p>
-<p>These stages matter because a model can be fast at generating text but slow to produce its first response. We therefore measured four things.</p>
-<p><strong>1. Decode speed: How quickly does the model generate text?</strong></p>
-<p>This is the number of tokens generated per second once the model has started responding.</p>
-<p>The M1 Max produced 49.46 tokens/s, while the RTX 4090 produced 175.41 tokens/s. This is where the 3.55× difference comes from.</p>
-<p><strong>2. Time to first token (TTFT): How long until the model starts responding?</strong></p>
-<p>TTFT measures the time between sending a request and receiving the first content token. It includes queueing and processing the input prompt.</p>
-<p>In this experiment:</p>
+<p>First, the model processes the input prompt. This is commonly called <strong>prefill</strong>. The model processes the input tokens and prepares the information needed to generate a response.</p>
+<p>Next comes <strong>decode</strong>. The model generates the response one token at a time, using the previously generated tokens as context.</p>
+<p>Although both stages are part of inference, they place different demands on the hardware.</p>
+<div class="markdown-heading"><h3 class="heading-element">1. Time to first token: How long before the model starts responding?</h3><a id="user-content-1-time-to-first-token-how-long-before-the-model-starts-responding" class="anchor" aria-label="Permalink: 1. Time to first token: How long before the model starts responding?" href="#1-time-to-first-token-how-long-before-the-model-starts-responding"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>Time to first token (TTFT) measures the time between sending a request and receiving its first generated token. It includes prompt processing, queueing and first-token emission.</p>
+<p>The measured median TTFT was:</p>
 <ul>
 <li>M1 Max: 966.81 ms</li>
 <li>RTX 4090: 68.98 ms</li>
 </ul>
-<p>The RTX 4090 started producing a response considerably sooner in this particular setup.</p>
-<p><strong>3. Time per output token (TPOT): How long does each generated token take?</strong></p>
-<p>Once generation begins, TPOT tells us the average time between subsequent generated tokens.</p>
-<ul>
-<li>M1 Max: 20.22 ms</li>
-<li>RTX 4090: 5.70 ms</li>
-</ul>
-<p>Lower is better. The RTX 4090 took substantially less time per generated token.</p>
-<p><strong>4. Aggregate throughput: How many output tokens did the system deliver over the complete measurement period?</strong></p>
-<p>Decode speed excludes prompt processing and the gaps between requests. Aggregate throughput includes the complete measurement window.</p>
-<p>That is why the throughput figures are lower than the decode figures:</p>
-<ul>
-<li>M1 Max: 36.15 tokens/s</li>
-<li>RTX 4090: 161.53 tokens/s</li>
-</ul>
-<p>These measurements answer different questions. Reporting only tokens per second would leave out important parts of the inference experience.</p>
-<div class="markdown-heading"><h2 class="heading-element">How did we make the comparison fair?</h2><a id="user-content-how-did-we-make-the-comparison-fair" class="anchor" aria-label="Permalink: How did we make the comparison fair?" href="#how-did-we-make-the-comparison-fair"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>Comparing two machines is not particularly useful when they run different models, different prompts or different inference settings. For example, comparing a small, heavily quantized model on one GPU with a larger model on another would tell us very little about the hardware difference.</p>
-<p>The main controls are summarised below. Exact identifiers are included for readers who want to inspect or repeat the setup.</p>
+<p>In this experiment, the RTX 4090 produced its first token approximately 14 times sooner.</p>
+<p>The server-side timings returned by <code>llama.cpp</code> for the first measured request in run 1 provide another useful perspective:</p>
 <table>
 <thead>
 <tr>
-<th>Item</th>
-<th>What both configurations used</th>
+<th>Server-reported prompt evaluation</th>
+<th align="right">M1 Max</th>
+<th align="right">RTX 4090</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Model</td>
-<td>
-<code>Qwen/Qwen2.5-7B-Instruct</code> at revision <code>a09a35458c702b33eeacc393d103063234e8bc28</code>
-</td>
+<td>Time to process 512 prompt tokens</td>
+<td align="right">957.7 ms</td>
+<td align="right">40.4 ms</td>
 </tr>
 <tr>
-<td>Quantized GGUF</td>
-<td>
-<code>Qwen/Qwen2.5-7B-Instruct-GGUF</code> at revision <code>bb5d59e06d9551d752d08b292a50eb208b07ab1f</code>, Q4_K_M, two split files</td>
-</tr>
-<tr>
-<td>Runtime</td>
-<td>
-<code>llama.cpp</code> commit <code>1a03cf47f67be591699d1f0f7ca28e1ed6eb8c7e</code> (<code>version 9000</code>)</td>
-</tr>
-<tr>
-<td>Prompts</td>
-<td>Three fixed prompts, each verified at exactly 512 tokens through the runtime <code>/tokenize</code> endpoint</td>
-</tr>
-<tr>
-<td>Workload</td>
-<td>128 generated tokens, batch 1, concurrency 1, context length 2048</td>
-</tr>
-<tr>
-<td>Sampling</td>
-<td>temperature 0, top_p 1, top_k 40, seed 0, <code>ignore_eos: true</code>, <code>cache_prompt: false</code>
-</td>
-</tr>
-<tr>
-<td>Protocol</td>
-<td>Five runs per machine; each run has 2 warm-up requests followed by 5 measured requests, with 6 threads</td>
+<td>Prompt evaluation rate</td>
+<td align="right">534.6 tokens/s</td>
+<td align="right">12,671.7 tokens/s</td>
 </tr>
 </tbody>
 </table>
-<p>Model files were checked against their expected sizes and SHA-256 hashes in <code>model_lock.yaml</code> and <code>model_manifest.json</code> before each run. Outputs were also identical for each prompt across all runs.</p>
-<p>The runtime used the Metal backend on the M1 Max and the CUDA backend on the RTX 4090. Those are different hardware-specific implementations, but both report <code>llama.cpp</code> version 9000 at the same pinned commit. The historical M1 Max bundle used the Homebrew Metal build; <code>tools/setup_macos.sh</code> builds the same pinned commit from source. The RTX 4090 used a CUDA build compiled with <code>-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=89</code>.</p>
-<p>The model itself was kept identical. This matters because we wanted to compare the two tested inference configurations without introducing a difference in the model artifact.</p>
-<div class="markdown-heading"><h2 class="heading-element">How close were the results to a memory-bandwidth estimate?</h2><a id="user-content-how-close-were-the-results-to-a-memory-bandwidth-estimate" class="anchor" aria-label="Permalink: How close were the results to a memory-bandwidth estimate?" href="#how-close-were-the-results-to-a-memory-bandwidth-estimate"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>This is where the experiment becomes more interesting.</p>
-<p>A language model needs to access its weights repeatedly while generating text. Those weights are stored in memory, so the speed at which data moves between memory and the GPU can have a significant influence at batch size 1.</p>
-<p>A simple way to think about it is: <strong>how much model data needs to be accessed for each generated token, and how quickly can the hardware move that data?</strong> Combining those two quantities gives a rough theoretical reference for decode speed.</p>
-<p>This is not a prediction of exact speed and not a measurement of hardware bandwidth utilization. It is a deliberately simple reference point under explicit assumptions.</p>
-<div class="markdown-heading"><h3 class="heading-element">Step 1: Estimate the data needed for one token</h3><a id="user-content-step-1-estimate-the-data-needed-for-one-token" class="anchor" aria-label="Permalink: Step 1: Estimate the data needed for one token" href="#step-1-estimate-the-data-needed-for-one-token"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>The two Q4_K_M GGUF files total 4,683,073,632 bytes (about 4.683 GB) on disk. Not every byte in those files is read for every generated token.</p>
-<p>Using the model's tensor information, the estimate is:</p>
+<p>These are server-reported timings for one request, not the five-run median TTFT figures in the results table.</p>
+<p>This matters because TTFT includes more than the server's prompt evaluation time. Dividing 512 prompt tokens by the client-observed TTFT would not give a pure prefill speed.</p>
+<p>Still, the measurements highlight something important: the difference between these systems is much larger during prompt processing than the decode-speed comparison alone suggests.</p>
+<p>Prompt processing handles the input as a larger set of tokens, while decode repeatedly generates one token at a time. The two stages therefore behave differently and can be limited by different parts of the hardware and software stack.</p>
+<p>This experiment demonstrates the difference in measured performance. It does not isolate how much is caused by compute capability, memory behavior, runtime implementation or other overheads.</p>
+<div class="markdown-heading"><h3 class="heading-element">2. Decode speed: How quickly does the model generate the response?</h3><a id="user-content-2-decode-speed-how-quickly-does-the-model-generate-the-response" class="anchor" aria-label="Permalink: 2. Decode speed: How quickly does the model generate the response?" href="#2-decode-speed-how-quickly-does-the-model-generate-the-response"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>Decode speed measures how many output tokens the model generates per second after generation starts.</p>
+<table>
+<thead>
+<tr>
+<th>Hardware</th>
+<th align="right">Decode speed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Apple M1 Max</td>
+<td align="right">49.46 tokens/s</td>
+</tr>
+<tr>
+<td>NVIDIA RTX 4090</td>
+<td align="right">175.41 tokens/s</td>
+</tr>
+</tbody>
+</table>
+<p>The RTX 4090 delivered approximately 3.55 times the decode speed of the M1 Max in this experiment.</p>
+<p>This is the familiar tokens-per-second figure often used when comparing local language models. It is useful, but it does not describe the entire response experience.</p>
+<div class="markdown-heading"><h3 class="heading-element">3. Time per output token</h3><a id="user-content-3-time-per-output-token" class="anchor" aria-label="Permalink: 3. Time per output token" href="#3-time-per-output-token"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>Time per output token (TPOT) measures the time taken to generate each subsequent token.</p>
 <ul>
-<li>Model weight data accessed per generated token: <strong>4,370,560,992 bytes</strong> (about 4.371 GB).</li>
-<li>KV cache at the initial 512-token context: <strong>29,360,128 bytes</strong> (about 29.36 MB).</li>
+<li>M1 Max: 20.22 ms</li>
+<li>RTX 4090: 5.70 ms</li>
 </ul>
-<p>The KV cache is memory used to retain information from previously processed tokens, so the model does not have to recompute the whole prompt at every generation step. In this calculation it is only about <strong>0.67%</strong> of the total.</p>
-<p>Combining the two gives:</p>
-<p><strong>4.371 GB of weight data + 0.029 GB of KV-cache data = about 4.400 GB per generated token.</strong></p>
-<div class="markdown-heading"><h3 class="heading-element">Step 2: Compare with the hardware's memory bandwidth</h3><a id="user-content-step-2-compare-with-the-hardwares-memory-bandwidth" class="anchor" aria-label="Permalink: Step 2: Compare with the hardware's memory bandwidth" href="#step-2-compare-with-the-hardwares-memory-bandwidth"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>The M1 Max uses unified memory shared by the CPU and GPU. The RTX 4090 has dedicated video memory (VRAM). The theoretical bandwidth figures used in the experiment configuration are 400 GB/s for the M1 Max and 1,008 GB/s for the RTX 4090.</p>
+<p>This is the inverse of decode speed: lower time per token means faster token generation.</p>
+<div class="markdown-heading"><h3 class="heading-element">4. Aggregate throughput: What happened over the complete measurement window?</h3><a id="user-content-4-aggregate-throughput-what-happened-over-the-complete-measurement-window" class="anchor" aria-label="Permalink: 4. Aggregate throughput: What happened over the complete measurement window?" href="#4-aggregate-throughput-what-happened-over-the-complete-measurement-window"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>Decode speed excludes prompt processing and the gaps between requests.</p>
+<p>Aggregate throughput measures the output tokens generated over the entire measurement window, including the time spent processing prompts and generating responses.</p>
+<p>The measured results were:</p>
+<ul>
+<li>M1 Max: 36.15 tokens/s</li>
+<li>RTX 4090: 161.53 tokens/s</li>
+</ul>
+<p>Each run contained five sequential measured requests, with 128 output tokens per request. That is 640 output tokens across the measurement window.</p>
+<p>Using the median aggregate throughput, the implied duration of a five-request window was:</p>
+<table>
+<thead>
+<tr>
+<th>Implied window</th>
+<th align="right">M1 Max</th>
+<th align="right">RTX 4090</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Duration of the five measured requests (640 tokens ÷ throughput)</td>
+<td align="right">17.70 s</td>
+<td align="right">3.96 s</td>
+</tr>
+<tr>
+<td>Implied average time per measured request (window ÷ 5)</td>
+<td align="right">3.54 s</td>
+<td align="right">0.79 s</td>
+</tr>
+</tbody>
+</table>
+<p>The second row divides that implied five-request window by five. It is not an independently measured single-request latency; the window includes prompt processing, token generation and gaps between sequential requests.</p>
+<p>This comparison is useful because it shows why decode speed alone can understate the difference in the overall workload.</p>
+<div class="markdown-heading"><h2 class="heading-element">How I kept the comparison consistent</h2><a id="user-content-how-i-kept-the-comparison-consistent" class="anchor" aria-label="Permalink: How I kept the comparison consistent" href="#how-i-kept-the-comparison-consistent"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>A hardware comparison is only meaningful when the model, input and inference settings are controlled.</p>
+<p>I used the same frozen model artifacts on both machines:</p>
+<ul>
+<li>Model: <code>Qwen/Qwen2.5-7B-Instruct</code>
+</li>
+<li>Quantization: Q4_K_M</li>
+<li>Format: split GGUF, two files</li>
+<li>Runtime: <code>llama.cpp</code> version 9000</li>
+<li>Commit: <code>1a03cf47f67be591699d1f0f7ca28e1ed6eb8c7e</code>
+</li>
+</ul>
+<p>The M1 Max used the Metal backend, while the RTX 4090 used the CUDA backend. Both used the same runtime source commit, with all 29 model layers offloaded. The historical M1 Max bundle used the Homebrew Metal build of that commit; <code>tools/setup_macos.sh</code> builds the same pinned commit from source. The RTX 4090 used a CUDA build compiled with <code>-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=89</code>.</p>
+<p>The workload consisted of three different prompts, each containing exactly 512 tokens, and a generation length of 128 tokens.</p>
+<p>I used the following protocol:</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Distinct prompts</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Prompt length</td>
+<td>512 tokens each</td>
+</tr>
+<tr>
+<td>Generated tokens</td>
+<td>128 per request</td>
+</tr>
+<tr>
+<td>Warm-up requests</td>
+<td>2 per run</td>
+</tr>
+<tr>
+<td>Measured requests</td>
+<td>5 per run</td>
+</tr>
+<tr>
+<td>Repeated runs</td>
+<td>5 per machine</td>
+</tr>
+<tr>
+<td>Batch size</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Concurrency</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Context length</td>
+<td>2048</td>
+</tr>
+<tr>
+<td>Threads</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Sampling</td>
+<td>Temperature 0, top_p 1, top_k 40, seed 0</td>
+</tr>
+<tr>
+<td>Ignore EOS</td>
+<td>Enabled</td>
+</tr>
+<tr>
+<td>Prompt caching</td>
+<td>Disabled</td>
+</tr>
+</tbody>
+</table>
+<p>The five measured requests used the prompts in this order:</p>
+<p><strong>Prompt 1 → Prompt 2 → Prompt 3 → Prompt 1 → Prompt 2</strong></p>
+<p>The two warm-up requests used Prompt 1 and Prompt 2.</p>
+<p>This means each run processed five measured requests sequentially, cycling through the three fixed prompts. The same prompt sequence and settings were used on both machines.</p>
+<p>Across five runs, each machine processed 25 measured requests and generated 3,200 output tokens.</p>
+<p>I also verified the model files against their expected sizes and SHA-256 hashes before each experiment. All three prompts were checked against the runtime tokenizer to confirm their exact token counts.</p>
+<div class="markdown-heading"><h3 class="heading-element">An important detail about generated output</h3><a id="user-content-an-important-detail-about-generated-output" class="anchor" aria-label="Permalink: An important detail about generated output" href="#an-important-detail-about-generated-output"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>Using the same model files, prompts and sampling parameters does not guarantee byte-for-byte identical output across different hardware backends.</p>
+<p>The raw request records show different output hashes for the same prompts on the M1 Max and RTX 4090. Within each hardware bundle, repeated runs recorded deterministic output consistency for each prompt.</p>
+<p>For this benchmark, I controlled the number of generated tokens and the input workload. I did not treat identical generated text across the two backends as a benchmark result or claim that output quality was identical.</p>
+<p>The complete request records are available in the repository.</p>
+<div class="markdown-heading"><h2 class="heading-element">How close were the results to a memory-bandwidth estimate?</h2><a id="user-content-how-close-were-the-results-to-a-memory-bandwidth-estimate" class="anchor" aria-label="Permalink: How close were the results to a memory-bandwidth estimate?" href="#how-close-were-the-results-to-a-memory-bandwidth-estimate"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The next question is whether the measured decode speeds are close to what the hardware's memory bandwidth might suggest.</p>
+<p>A language model needs to access its weights while generating each token. At batch size 1, moving those weights between memory and the processor can be an important factor in decode performance.</p>
+<p>I used a simplified calculation to estimate how much data needs to be accessed for each generated token.</p>
+<div class="markdown-heading"><h3 class="heading-element">Estimating the data movement</h3><a id="user-content-estimating-the-data-movement" class="anchor" aria-label="Permalink: Estimating the data movement" href="#estimating-the-data-movement"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The two Q4_K_M GGUF files have a combined size of approximately 4.683 GB.</p>
+<p>The tensor profile accounts for the fact that not every tensor is accessed in the same way for every token. For example, the embedding matrix contributes only one row per token, while the output projection and other tensors are counted in full.</p>
+<p>The estimated data movement is:</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th align="right">Estimated data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model weight traffic per token</td>
+<td align="right">4.371 GB</td>
+</tr>
+<tr>
+<td>KV-cache traffic at the initial 512-token context</td>
+<td align="right">0.029 GB</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td align="right"><strong>4.400 GB per token</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The KV cache stores information from previously processed tokens so the model does not need to recompute everything at every generation step.</p>
+<p>This is an approximation of data movement, not a direct measurement of memory traffic. The weight estimate is based on 339 tensors in the frozen GGUF tensor profile: it counts one embedding row per generated token and the output projection and all other tensors once per token. GGUF metadata and alignment padding are excluded, as are runtime buffers and OS overhead. The KV-cache estimate uses the initial 512-token context; the cache grows as generation progresses, so actual KV-cache traffic is slightly higher. The calculation also uses theoretical bandwidth rather than measured sustained bandwidth, so it is a reference point rather than an exact prediction or a bottleneck diagnosis.</p>
+<div class="markdown-heading"><h3 class="heading-element">Comparing the two memory systems</h3><a id="user-content-comparing-the-two-memory-systems" class="anchor" aria-label="Permalink: Comparing the two memory systems" href="#comparing-the-two-memory-systems"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The M1 Max uses unified memory shared between the CPU and GPU. The RTX 4090 has dedicated video memory.</p>
+<p>Using their theoretical memory-bandwidth figures gives the following estimate:</p>
 <table>
 <thead>
 <tr>
@@ -204,7 +337,7 @@
 <td align="right">229.1 tokens/s</td>
 </tr>
 <tr>
-<td>Measured decode median</td>
+<td>Measured decode speed</td>
 <td align="right">49.46 tokens/s</td>
 <td align="right">175.41 tokens/s</td>
 </tr>
@@ -219,23 +352,23 @@
 <p><em>M1 Max: left, idealized estimate (90.9 tokens/s) against measured decode median (49.46 tokens/s); right, the five per-run medians (CV 0.33%).</em></p>
 <p><a target="_blank" rel="noopener noreferrer nofollow" href="https://raw.githubusercontent.com/Arunes007/local-llm-performance-engineering/v0.1.0/benchmarks/results/h1n_rtx4090_qwen7b_q4_roofline/chart.png"><img src="https://raw.githubusercontent.com/Arunes007/local-llm-performance-engineering/v0.1.0/benchmarks/results/h1n_rtx4090_qwen7b_q4_roofline/chart.png" alt="RTX 4090 chart: idealized memory-bandwidth estimate versus measured decode median, with five repeated-run medians" style="max-width: 100%;"></a></p>
 <p><em>RTX 4090: left, idealized estimate (229.1 tokens/s) against measured decode median (175.41 tokens/s); right, the five per-run medians (CV 0.026%).</em></p>
-<p>The measured RTX 4090 result is closer to its simple memory-bandwidth estimate than the M1 Max result. This is consistent with differences in their memory subsystems and inference implementations, but the experiment does not isolate the contribution of memory bandwidth, kernel efficiency, scheduling or other runtime overheads. The estimate does not identify which overhead dominates; it only tells us how measured decode compares with a simplified theoretical reference.</p>
-<p>These ratios divide measured decode by an idealized estimate; they do not measure bandwidth utilization or memory efficiency. A ratio of 0.766× does not mean the RTX 4090 is using 76.6% of its memory bandwidth, and 0.544× does not mean the M1 Max is using 54.4%. Real-world inference also depends on how efficiently the runtime executes operations, how data is accessed, the performance of individual kernels and other hardware and software overheads.</p>
-<div class="markdown-heading"><h3 class="heading-element">A note on the estimate</h3><a id="user-content-a-note-on-the-estimate" class="anchor" aria-label="Permalink: A note on the estimate" href="#a-note-on-the-estimate"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>The 4.400 GB figure is an approximation, not a direct measurement of memory traffic. The weight estimate is based on 339 tensors in the GGUF tensor profile: it counts one embedding row per generated token, plus the full output projection and all other tensors once per token; GGUF metadata and alignment padding are excluded. The checked-in deterministic profile is derived read-only from the frozen GGUF headers and validated by the estimator.</p>
-<p>The KV-cache estimate uses the initial 512-token context. As generation progresses towards 640 tokens, the cache grows, so actual KV-cache traffic is slightly higher than this initial estimate. The calculation uses theoretical bandwidth rather than bandwidth measured by a dedicated memory benchmark. Its purpose is to provide a reference point, not to identify the exact bottleneck in either system.</p>
-<div class="markdown-heading"><h3 class="heading-element">An additional NVIDIA bandwidth sensitivity check</h3><a id="user-content-an-additional-nvidia-bandwidth-sensitivity-check" class="anchor" aria-label="Permalink: An additional NVIDIA bandwidth sensitivity check" href="#an-additional-nvidia-bandwidth-sensitivity-check"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>The rented RTX 4090 instance reported a memory-bandwidth value of <strong>877.7 GB/s</strong> in its platform metadata (<code>gpu_mem_bw</code>). This figure was not independently verified and is not a measured sustained bandwidth result; a raw API response was not archived. We did not run a separate memory-bandwidth benchmark to establish it.</p>
-<p>Using 877.7 GB/s instead of the theoretical 1,008 GB/s would produce an idealized estimate of approximately 199.5 tokens/s, putting the measured median at about <strong>0.879×</strong> of that estimate. This is included only to show how the comparison changes when the assumed bandwidth changes. It is not part of the primary result and is not used in the experiment's validation assertions.</p>
-<div class="markdown-heading"><h2 class="heading-element">Were the results consistent across repeated runs?</h2><a id="user-content-were-the-results-consistent-across-repeated-runs" class="anchor" aria-label="Permalink: Were the results consistent across repeated runs?" href="#were-the-results-consistent-across-repeated-runs"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>A single benchmark run can be affected by background processes, system activity and other temporary conditions. To reduce the chance of drawing conclusions from an unusual run, we repeated the experiment five times on each machine.</p>
-<p>The results were:</p>
+<p>The measured RTX 4090 result is closer to the simplified memory-bandwidth estimate than the M1 Max result. This is consistent with differences in their memory subsystems and inference implementations, but the experiment does not isolate the contribution of memory bandwidth, kernel efficiency, scheduling or other runtime overheads. The estimate does not identify which overhead dominates; it only tells us how measured decode compares with a simplified theoretical reference.</p>
+<p>The theoretical bandwidth figure used for the RTX 4090 is approximately 2.52 times that of the M1 Max, while its measured decode speed is approximately 3.55 times higher. The measured decode speed ratio is therefore about 1.41 times the bandwidth ratio. That is an interesting observation, but it is not evidence of a separate 1.41× software advantage. The theoretical bandwidth figures are not measurements of sustained memory bandwidth, and this experiment does not isolate the effects of memory architecture, kernels, runtime implementation or other overheads.</p>
+<p>These ratios divide measured decode by an idealized estimate; they do not measure bandwidth utilization or memory efficiency. A ratio of 0.766× does not mean the RTX 4090 is using 76.6% of its memory bandwidth, and 0.544× does not mean the M1 Max is using 54.4%. In practice, inference also depends on how efficiently the runtime executes operations, how data is accessed, the performance of individual kernels and other hardware and software overheads.</p>
+<div class="markdown-heading"><h3 class="heading-element">Sensitivity to a different bandwidth assumption</h3><a id="user-content-sensitivity-to-a-different-bandwidth-assumption" class="anchor" aria-label="Permalink: Sensitivity to a different bandwidth assumption" href="#sensitivity-to-a-different-bandwidth-assumption"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The rented RTX 4090 instance reported a memory-bandwidth value of 877.7 GB/s in its platform metadata (<code>gpu_mem_bw</code>).</p>
+<p>This was not a sustained memory-bandwidth measurement and was not independently verified. The raw platform metadata response was not archived, and no dedicated sustained memory-bandwidth benchmark was run.</p>
+<p>Using that figure as an alternative assumption would produce an idealized estimate of approximately 199.5 tokens/s, against which the measured 175.41 tokens/s would be approximately 0.879×.</p>
+<p>I include this only as a sensitivity check. The primary comparison continues to use the theoretical 1,008 GB/s figure.</p>
+<div class="markdown-heading"><h2 class="heading-element">Were the measurements consistent?</h2><a id="user-content-were-the-measurements-consistent" class="anchor" aria-label="Permalink: Were the measurements consistent?" href="#were-the-measurements-consistent"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>A single run can be affected by background activity or temporary system conditions. I therefore repeated the experiment five times on each machine.</p>
+<p>The measured decode rates were:</p>
 <table>
 <thead>
 <tr>
 <th>Run</th>
-<th align="right">M1 Max (tokens/s)</th>
-<th align="right">RTX 4090 (tokens/s)</th>
+<th align="right">M1 Max</th>
+<th align="right">RTX 4090</th>
 </tr>
 </thead>
 <tbody>
@@ -269,17 +402,25 @@
 <td align="right"><strong>49.46</strong></td>
 <td align="right"><strong>175.41</strong></td>
 </tr>
+<tr>
+<td>Range</td>
+<td align="right">49.38–49.73</td>
+<td align="right">175.32–175.43</td>
+</tr>
 </tbody>
 </table>
 <p>The right-hand panel of each chart above plots these five per-run medians.</p>
-<p>The results were tightly grouped on both machines. The coefficient of variation (CV), which expresses the standard deviation relative to the mean, was:</p>
+<p>The coefficient of variation across runs was:</p>
 <ul>
-<li>M1 Max: 0.33%.</li>
-<li>RTX 4090: 0.026%.</li>
+<li>M1 Max: 0.33%</li>
+<li>RTX 4090: 0.026%</li>
 </ul>
-<p>This suggests that the benchmark produced consistent measurements under the conditions we tested. It does not mean that these speeds will remain the same under different workloads, temperatures, clock settings or system conditions.</p>
+<p>The repeated results were tightly grouped. This indicates that the benchmark produced consistent measurements at the tested operating points.</p>
+<p>However, each request generated only 128 tokens. The time between the first and last generated token for a 128-token response was approximately 2.57 seconds per request on the M1 Max and 0.72 seconds on the RTX 4090.</p>
+<p>Five short sequential requests per run are useful for measuring a repeatable short-workload result. They are not a sustained-load test and do not establish how a laptop behaves under several minutes of continuous inference.</p>
+<p>I also did not record the M1 Max's power mode or whether it was connected to power as part of this benchmark. Those are useful conditions to capture in future experiments.</p>
 <div class="markdown-heading"><h2 class="heading-element">What about memory usage?</h2><a id="user-content-what-about-memory-usage" class="anchor" aria-label="Permalink: What about memory usage?" href="#what-about-memory-usage"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>We also recorded memory usage during the experiments.</p>
+<p>The memory measurements need to be interpreted carefully because they describe different things on the two systems.</p>
 <table>
 <thead>
 <tr>
@@ -301,128 +442,57 @@
 </tr>
 </tbody>
 </table>
-<p>These numbers should not be interpreted as a direct memory comparison.</p>
-<p>On the M1 Max, the 5.04 GB figure is the peak process RSS of <code>llama-server</code> in unified memory. On the RTX 4090, the 5.10 GB figure is its peak host process RSS, while device-wide VRAM usage was sampled using <code>nvidia-smi</code> (<code>memory.used</code>, sampled at 1 Hz; first sample 66 MB) and peaked at 5.36 GB.</p>
-<p>The RTX 4090's host-process and device-wide figures have different measurement scopes; they should not be added together or compared directly with the M1 Max process RSS. Device VRAM is measured across all processes on the host. Both readings are consistent with the 4.68 GB model plus KV cache and runtime buffers remaining resident without swapping during the measured requests.</p>
-<div class="markdown-heading"><h2 class="heading-element">What this experiment does not prove</h2><a id="user-content-what-this-experiment-does-not-prove" class="anchor" aria-label="Permalink: What this experiment does not prove" href="#what-this-experiment-does-not-prove"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>The results are useful, but their scope is limited. This is a comparison of <strong>two specific machines running one particular workload</strong>, not a general ranking of Apple Silicon and NVIDIA hardware.</p>
-<p>There are several limitations worth keeping in mind:</p>
-<ul>
-<li>
-<strong>Only one machine per platform.</strong> We tested one M1 Max MacBook Pro and one rented RTX 4090 instance. Results could differ on other M-series Macs, desktop GPUs or data-center GPUs.</li>
-<li>
-<strong>Only one model configuration.</strong> The experiment used Qwen2.5-7B-Instruct with Q4_K_M quantization. Larger models, different quantizations and other architectures may produce different results.</li>
-<li>
-<strong>Only one workload.</strong> We used batch size 1, three 512-token prompts, 128 generated tokens and concurrency 1. Changing prompt length, context length or concurrency can change performance.</li>
-<li>
-<strong>Different hardware backends.</strong> The same <code>llama.cpp</code> commit was used, but the M1 Max ran Metal and the RTX 4090 ran CUDA. Their hardware-specific implementations are not identical.</li>
-<li>
-<strong>No controlled thermal or power measurements.</strong> The rented GPU instance did not expose the GPU thermal and power telemetry needed for a complete comparison. We also did not record controlled clock or power measurements on either system.</li>
-<li>
-<strong>The NVIDIA machine was rented.</strong> It was an on-demand instance in a shared data-center environment, not a dedicated laboratory machine.</li>
-<li>
-<strong>The memory-bandwidth estimate is simplified.</strong> It uses theoretical bandwidth and estimated data movement, not directly measured memory traffic or sustained bandwidth. It cannot tell us which runtime or hardware overhead is responsible for the difference between the measured result and the estimate.</li>
-</ul>
-<div class="markdown-heading"><h3 class="heading-element">Hardware and environment details</h3><a id="user-content-hardware-and-environment-details" class="anchor" aria-label="Permalink: Hardware and environment details" href="#hardware-and-environment-details"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>For completeness, the two environments were:</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th>Apple M1 Max</th>
-<th>NVIDIA RTX 4090</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>System</td>
-<td>MacBookPro18,2 with 32 GB unified memory, macOS 27.2.1</td>
-<td>Rented Linux instance; AMD Ryzen 9 5900XT 16-core host CPU (32 vCPUs), 64 GB system RAM, Ubuntu 24.04.5</td>
-</tr>
-<tr>
-<td>GPU memory</td>
-<td>Unified memory</td>
-<td>24 GB VRAM</td>
-</tr>
-<tr>
-<td>Runtime backend</td>
-<td>Metal; all 29 model layers offloaded</td>
-<td>CUDA (<code>sm_89</code>); all 29 model layers offloaded</td>
-</tr>
-<tr>
-<td>Driver and compiler</td>
-<td>Homebrew Metal build of <code>llama.cpp</code> version 9000 (<code>1a03cf47f</code>)</td>
-<td>NVIDIA driver 595.99.02; compiled with <code>nvcc</code> from CUDA toolkit 12.8.93</td>
-</tr>
-</tbody>
-</table>
-<p>The NVIDIA runtime ran in a container based on <code>nvidia/cuda:12.8.1-cudnn-devel-ubuntu24.04</code>. The historical run recorded the image tag but did not capture the registry digest; future runs record the resolved image digest and fail fast without one.</p>
-<p>The <code>nvidia-smi</code> output reported CUDA 13.2 support. That is the driver's maximum supported CUDA version, not the toolkit version used to compile the benchmark.</p>
-<div class="markdown-heading"><h2 class="heading-element">Can the experiment be reproduced?</h2><a id="user-content-can-the-experiment-be-reproduced" class="anchor" aria-label="Permalink: Can the experiment be reproduced?" href="#can-the-experiment-be-reproduced"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>Yes. The benchmark code, configurations and result bundles are available in the repository.</p>
-<p><strong>GitHub repository:</strong> <a href="https://github.com/Arunes007/local-llm-performance-engineering"><code>https://github.com/Arunes007/local-llm-performance-engineering</code></a></p>
-<p>The <code>v0.1.0</code> release includes:</p>
-<ul>
-<li>The model lock and model manifest.</li>
-<li>The exact benchmark configurations.</li>
-<li>Five individual run records for each machine, including raw request logs, warm-up logs, telemetry, server logs, environment records and validated run manifests.</li>
-<li>Summary metrics, gate reports, charts and interpretation notes.</li>
-<li>A deterministic GGUF tensor profile used by the memory-bandwidth estimator.</li>
-<li>A harness covered by 69 automated tests, which can be run without a GPU.</li>
-</ul>
-<div class="markdown-heading"><h3 class="heading-element">Reference benchmark results</h3><a id="user-content-reference-benchmark-results" class="anchor" aria-label="Permalink: Reference benchmark results" href="#reference-benchmark-results"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<ul>
-<li>
-<strong>Apple M1 Max:</strong> <a href="https://github.com/Arunes007/local-llm-performance-engineering/tree/v0.1.0/benchmarks/results/m1max_qwen7b_q4_roofline">complete M1 Max experiment</a>
-</li>
-<li>
-<strong>NVIDIA RTX 4090:</strong> <a href="https://github.com/Arunes007/local-llm-performance-engineering/tree/v0.1.0/benchmarks/results/h1n_rtx4090_qwen7b_q4_roofline">complete RTX 4090 experiment</a>
-</li>
-<li>
-<strong>NVIDIA reproduction instructions:</strong> <a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/docs/nvidia_reproduction_runbook.md">reproduction runbook</a>
-</li>
-<li>
-<strong>Harness and clean-checkout procedure:</strong> <a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/README.md">README</a>
-</li>
-<li>
-<strong>Tested and untested configurations:</strong> <a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/docs/hardware_matrix.md">hardware matrix</a>
-</li>
-</ul>
-<div class="markdown-heading"><h3 class="heading-element">Running the benchmark</h3><a id="user-content-running-the-benchmark" class="anchor" aria-label="Permalink: Running the benchmark" href="#running-the-benchmark"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>After cloning the repository and preparing the required model and runtime environment, the basic validation commands are:</p>
-<div class="highlight highlight-source-shell"><pre>python3 -m unittest discover -s tests -t <span class="pl-c1">.</span>
-
-python3 tools/derive_gguf_tensor_profile.py --check</pre></div>
-<p>On an Apple Silicon Mac:</p>
-<div class="highlight highlight-source-shell"><pre>python3 benchmarks/benchmark_runner.py \
-  --config benchmarks/configs/m1max_qwen7b_q4_roofline.yaml \
-  --overwrite</pre></div>
-<p>On an NVIDIA GPU:</p>
-<div class="highlight highlight-source-shell"><pre>python3 benchmarks/benchmark_runner.py \
-  --config benchmarks/configs/h1n_rtx4090_qwen7b_q4_roofline.yaml \
-  --overwrite</pre></div>
-<p>See the NVIDIA reproduction runbook for the CUDA build and environment requirements.</p>
-<p><strong>Important:</strong> The <code>--overwrite</code> option replaces the corresponding reference result bundle, including its chart and interpretation file. Use a separate clone or worktree, or back up the existing results before running these commands.</p>
-<p>A full RTX 4090 reproduction, from starting the rented instance to shutting it down, took approximately 11 minutes in our recorded setup.</p>
-<p>The model weights are not redistributed in this repository. Users must obtain them under the upstream model licence.</p>
-<div class="markdown-heading"><h3 class="heading-element">Independent reproductions are welcome</h3><a id="user-content-independent-reproductions-are-welcome" class="anchor" aria-label="Permalink: Independent reproductions are welcome" href="#independent-reproductions-are-welcome"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>Have another Apple Silicon Mac or NVIDIA GPU? Reply on pinned issue <a href="https://github.com/Arunes007/local-llm-performance-engineering/issues/1">#1</a> or open a <strong>Hardware reproduction / methodology question</strong> issue using the repository's <a href="https://github.com/Arunes007/local-llm-performance-engineering/issues/new/choose">issue chooser</a> with your hardware details.</p>
-<p>Different, lower or noisier results are as useful as matching ones, and methodological questions or critiques are welcome. Reproductions on untested configurations help show how much of the observed gap to the memory-bandwidth estimate generalizes. Please do not attach model weights, API keys, credentials or private data.</p>
-<div class="markdown-heading"><h2 class="heading-element">One final check on reproducibility</h2><a id="user-content-one-final-check-on-reproducibility" class="anchor" aria-label="Permalink: One final check on reproducibility" href="#one-final-check-on-reproducibility"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>We also performed a clean-checkout rerun on the same M1 Max machine.</p>
-<p>It produced 49.33 tokens/s, compared with the original 49.46 tokens/s result, a difference of approximately 0.27%. This is a useful check that the committed procedure can reproduce a similar result from a clean worktree.</p>
-<p>It is not independent validation by another person or on another machine. The original five-run bundle remains the canonical reference.</p>
+<p>On the M1 Max, the 5.04 GB figure is the peak process RSS of <code>llama-server</code> in unified memory. On the RTX host, the 5.10 GB figure is the peak host process RSS. Device-wide VRAM was sampled separately using <code>nvidia-smi</code> (<code>memory.used</code>, at 1 Hz): it was 66 MB in the first sample, before model loading, and peaked at 5.36 GB during the experiment.</p>
+<p>The process RSS readings include resident file-backed pages from the memory-mapped GGUF files. The VRAM reading represents device-wide memory usage across all processes, not memory owned exclusively by <code>llama-server</code>.</p>
+<p>Telemetry also recorded system-wide swap occupancy of about 2.81 GB on the M1 Max and 0.94 GB on the NVIDIA host. Those figures were not attributed specifically to the inference process.</p>
+<p>These measurements are not directly comparable. They also do not establish whether the inference process itself swapped. I therefore do not use RSS alone to claim that either system experienced no swapping.</p>
+<div class="markdown-heading"><h2 class="heading-element">What this experiment does and does not establish</h2><a id="user-content-what-this-experiment-does-and-does-not-establish" class="anchor" aria-label="Permalink: What this experiment does and does not establish" href="#what-this-experiment-does-and-does-not-establish"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>This experiment provides evidence for two recorded hardware configurations running one particular model and workload.</p>
+<p>It does not provide a general ranking of Apple Silicon and NVIDIA GPUs.</p>
+<p>There are several limitations:</p>
+<p><strong>Only one machine per platform.</strong> The experiment used one M1 Max MacBook Pro and one rented RTX 4090 instance. Other configurations may behave differently.</p>
+<p><strong>One model and quantization.</strong> The benchmark used Qwen2.5-7B-Instruct with Q4_K_M GGUF. Different models, sizes and quantization formats can change the results.</p>
+<p><strong>One prompt length and generation length.</strong> The workload used 512-token prompts and 128 generated tokens. Longer prompts, longer responses and different context lengths may change the performance profile.</p>
+<p><strong>Different hardware backends.</strong> Both systems used the same <code>llama.cpp</code> commit, but one used Metal and the other CUDA. The experiment does not isolate the effect of the runtime backend from the hardware.</p>
+<p><strong>No sustained memory-bandwidth measurement.</strong> The estimates use theoretical bandwidth specifications rather than measured sustained bandwidth.</p>
+<p><strong>Limited sustained-load evidence.</strong> The short generation sequences do not establish performance under long-running inference or thermal throttling.</p>
+<p><strong>Memory measurements have different scopes.</strong> Process RSS and device-wide VRAM are not interchangeable, and the available telemetry cannot establish process-specific swapping.</p>
+<p><strong>Shared data-center GPU.</strong> The RTX 4090 was rented in an on-demand environment rather than tested in a dedicated laboratory. The instance did not expose GPU thermal telemetry, and no controlled power or clock measurements were recorded on either system.</p>
+<p>These limitations do not invalidate the measured results. They define the conditions under which those results should be interpreted.</p>
 <div class="markdown-heading"><h2 class="heading-element">What comes next?</h2><a id="user-content-what-comes-next" class="anchor" aria-label="Permalink: What comes next?" href="#what-comes-next"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>Benchmarking is the first step towards optimizing an LLM for a particular hardware platform. Before changing inference settings, selecting a different runtime or tuning hardware-specific execution paths, we need to understand how the model performs under a known workload.</p>
-<p>A reproducible baseline helps identify where performance can be improved, provides a reference for evaluating optimization techniques and tells us whether a change actually makes a difference.</p>
-<p>This experiment establishes that baseline for two specific configurations. It does not establish how every Mac or NVIDIA GPU will perform.</p>
-<p>The next step is to expand the comparison using additional hardware and workloads while keeping the measurement methodology consistent. Results from other Apple Silicon generations and NVIDIA GPUs could help us understand how performance varies across platforms.</p>
-<p>From there, the same benchmarking approach can be used to evaluate hardware-specific optimizations, compare inference runtimes, experiment with quantization and measure the trade-offs between generation speed, response time and resource usage.</p>
-<p>The repository includes a <a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/docs/hardware_matrix.md">hardware matrix</a> that distinguishes tested configurations from untested ones. New measurements should be added only when the environment, model, workload and results can be properly documented.</p>
-<p>Questions about the methodology, the calculations or the benchmark results are welcome through the repository's <a href="https://github.com/Arunes007/local-llm-performance-engineering/issues/new/choose">issue tracker</a> or on pinned issue <a href="https://github.com/Arunes007/local-llm-performance-engineering/issues/1">#1</a>.</p>
+<p>Benchmarking is the first step towards optimizing an LLM for a particular hardware platform. A reproducible baseline makes it possible to identify performance differences, investigate possible bottlenecks and measure whether an optimization actually helps.</p>
+<p>This experiment establishes that baseline for two specific configurations. The next step is to understand more deeply why prompt processing and token generation behave so differently across them.</p>
+<p>I would extend the experiment in a few directions:</p>
+<p><strong>Vary prompt length.</strong> Repeat the comparison with 512-token, 2K-token and 8K-token prompts while keeping the generation length controlled. This would help show how prompt processing and TTFT change as the input grows.</p>
+<p><strong>Measure sustained memory bandwidth.</strong> Run separate memory-bandwidth tests on both platforms. This would provide a better reference than theoretical specifications alone.</p>
+<p><strong>Compare inference runtimes.</strong> Test MLX on Apple Silicon alongside <code>llama.cpp</code>, documenting any differences in model conversion and quantization so that runtime comparisons remain interpretable.</p>
+<p><strong>Test sustained inference.</strong> Run longer generation workloads and record power state, thermal behavior and clock information, particularly on the Mac.</p>
+<p>These experiments would help move from measuring a baseline to understanding which optimizations are useful for each hardware platform.</p>
+<p>The repository includes a <a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/docs/hardware_matrix.md">hardware matrix</a> that distinguishes tested configurations from untested ones. I will only add new measurements when the hardware, environment, model, workload and results are properly documented.</p>
+<p>Questions about the methodology, calculations or benchmark results are welcome through the <a href="https://github.com/Arunes007/local-llm-performance-engineering/issues">repository issue tracker</a>.</p>
+<p>Independent reproductions on other Apple Silicon Macs or NVIDIA GPUs are also welcome. Results that are different, lower or noisier are as useful as matching ones, and methodology critiques are welcome too. You can reply on pinned issue <a href="https://github.com/Arunes007/local-llm-performance-engineering/issues/1">#1</a> with your hardware details. Please do not attach model weights, API keys, credentials or private data.</p>
+<div class="markdown-heading"><h2 class="heading-element">Reproducing the experiment</h2><a id="user-content-reproducing-the-experiment" class="anchor" aria-label="Permalink: Reproducing the experiment" href="#reproducing-the-experiment"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The <a href="https://github.com/Arunes007/local-llm-performance-engineering">GitHub repository</a> contains the benchmark harness, pinned model details, configurations, prompt set, raw request logs, telemetry, server logs, environment records, result summaries and charts.</p>
+<p>The reference experiment bundles are available here:</p>
+<ul>
+<li><a href="https://github.com/Arunes007/local-llm-performance-engineering/tree/v0.1.0/benchmarks/results/m1max_qwen7b_q4_roofline">Apple M1 Max benchmark results</a></li>
+<li><a href="https://github.com/Arunes007/local-llm-performance-engineering/tree/v0.1.0/benchmarks/results/h1n_rtx4090_qwen7b_q4_roofline">NVIDIA RTX 4090 benchmark results</a></li>
+<li>
+<a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/model_lock.yaml">Model lock</a>, <a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/model_manifest.json">model manifest</a> and <a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/gguf_tensor_profile.json">GGUF tensor profile</a>
+</li>
+<li><a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/docs/nvidia_reproduction_runbook.md">NVIDIA reproduction runbook</a></li>
+</ul>
+<p>The repository contains 69 automated tests that run without a GPU. The tests require the pinned tokenizer files under <code>models/tokenizer/</code> or <code>$LLM_PERF_MODEL_DIR/tokenizer/</code>. The basic validation commands are:</p>
+<div class="highlight highlight-source-shell"><pre>python3 -m unittest discover -s tests -t <span class="pl-c1">.</span>
+python3 tools/derive_gguf_tensor_profile.py --check</pre></div>
+<p>One important reproduction detail: in release v0.1.0, the benchmark runner writes to the experiment's configured results directory, which already contains the committed reference results. When that directory contains run data, the runner refuses to replace it unless <code>--overwrite</code> is supplied; <code>--overwrite</code> then deletes the existing experiment directory.</p>
+<p>Do not run a command with <code>--overwrite</code> against the only copy of the reference results. Preserve the original bundle, for example by using a separate clone or worktree, before running the benchmark. A separate output-directory option would make this workflow safer and is a worthwhile improvement to the harness.</p>
+<p>The repository code is licensed under <a href="https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/LICENSE">Apache-2.0</a>. Model weights are not redistributed; their upstream license applies.</p>
 <hr>
-<p><strong>The main takeaway:</strong> A benchmark result is more useful when we understand what was measured, how it was measured and what it does not tell us. In this experiment, the RTX 4090 generated tokens about 3.55 times faster than the M1 Max under one controlled workload. The methodology and the limitations matter just as much as that number.</p>
-<p><strong>The code, configurations and experiment artifacts are available in the <a href="https://github.com/Arunes007/local-llm-performance-engineering">GitHub repository</a>.</strong></p>
+<div class="markdown-heading"><h2 class="heading-element">Final takeaway</h2><a id="user-content-final-takeaway" class="anchor" aria-label="Permalink: Final takeaway" href="#final-takeaway"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The RTX 4090 generated tokens 3.55 times faster than the M1 Max in this particular workload. But the difference in time to the first token was approximately 14 times, showing that prompt processing and token generation deserve separate attention when evaluating inference performance.</p>
+<p>The most important lesson from this experiment is that a performance number is useful only when its measurement method and limitations are understood.</p>
+<p>A trustworthy baseline is not the final step. It is the starting point for explaining performance differences and making informed optimizations for the hardware on which an LLM will actually run.</p>
 
 
 <section class="repro-cta" aria-labelledby="repro-cta-title">
