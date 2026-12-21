@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>One model, two GPUs: What 49.46 vs 175.41 tokens/s actually measures | Local LLM Inference Optimization &amp; Performance Engineering</title>
+  <title>One Model, Two GPUs: Comparing LLM Inference Performance on Apple M1 Max and NVIDIA RTX 4090 | Local LLM Inference Optimization &amp; Performance Engineering</title>
   <meta name="description" content="A reproducible cross-hardware benchmark of local LLM decode on an Apple M1 Max and an NVIDIA RTX 4090 using the same Qwen2.5-7B-Instruct Q4_K_M GGUF and pinned llama.cpp commit, with idealized memory-bandwidth estimates, raw evidence and reproduction steps.">
   <link rel="canonical" href="https://arunes007.github.io/local-llm-performance-engineering/">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="One model, two GPUs: What 49.46 vs 175.41 tokens/s actually measures">
+  <meta property="og:title" content="One Model, Two GPUs: Comparing LLM Inference Performance on Apple M1 Max and NVIDIA RTX 4090">
   <meta property="og:description" content="A reproducible cross-hardware benchmark of local LLM decode on an Apple M1 Max and an NVIDIA RTX 4090 using the same Qwen2.5-7B-Instruct Q4_K_M GGUF and pinned llama.cpp commit, with idealized memory-bandwidth estimates, raw evidence and reproduction steps.">
   <meta property="og:url" content="https://arunes007.github.io/local-llm-performance-engineering/">
   <meta property="og:image" content="https://raw.githubusercontent.com/Arunes007/local-llm-performance-engineering/v0.1.0/benchmarks/results/m1max_qwen7b_q4_roofline/chart.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="One model, two GPUs: What 49.46 vs 175.41 tokens/s actually measures">
+  <meta name="twitter:title" content="One Model, Two GPUs: Comparing LLM Inference Performance on Apple M1 Max and NVIDIA RTX 4090">
   <meta name="twitter:description" content="A reproducible cross-hardware benchmark of local LLM decode on an Apple M1 Max and an NVIDIA RTX 4090 using the same Qwen2.5-7B-Instruct Q4_K_M GGUF and pinned llama.cpp commit, with idealized memory-bandwidth estimates, raw evidence and reproduction steps.">
   <meta name="twitter:image" content="https://raw.githubusercontent.com/Arunes007/local-llm-performance-engineering/v0.1.0/benchmarks/results/m1max_qwen7b_q4_roofline/chart.png">
   <link rel="stylesheet" href="style.css">
@@ -30,8 +30,8 @@
   </header>
   <main class="page">
     <article class="markdown-body">
-<div class="markdown-heading"><h1 class="heading-element">One model, two GPUs: What 49.46 vs 175.41 tokens/s actually measures</h1><a id="user-content-one-model-two-gpus-what-4946-vs-17541-tokenss-actually-measures" class="anchor" aria-label="Permalink: One model, two GPUs: What 49.46 vs 175.41 tokens/s actually measures" href="#one-model-two-gpus-what-4946-vs-17541-tokenss-actually-measures"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p><em>We ran the same local language model on an Apple M1 Max and an NVIDIA RTX 4090. The NVIDIA system generated tokens faster, but the interesting part is understanding what we measured, why the results differ, and how much we can conclude from one experiment.</em></p>
+<div class="markdown-heading"><h1 class="heading-element">One Model, Two GPUs: Comparing LLM Inference Performance on Apple M1 Max and NVIDIA RTX 4090</h1><a id="user-content-one-model-two-gpus-comparing-llm-inference-performance-on-apple-m1-max-and-nvidia-rtx-4090" class="anchor" aria-label="Permalink: One Model, Two GPUs: Comparing LLM Inference Performance on Apple M1 Max and NVIDIA RTX 4090" href="#one-model-two-gpus-comparing-llm-inference-performance-on-apple-m1-max-and-nvidia-rtx-4090"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p><em>We ran the same local language model on an Apple M1 Max and an NVIDIA RTX 4090, measuring 49.46 and 175.41 tokens per second respectively. The NVIDIA system generated tokens faster, but the more interesting questions are how we measured that difference, what the results tell us about LLM inference performance, and how broadly these findings apply beyond the two configurations we tested.</em></p>
 <p><strong>Repository:</strong> <a href="https://github.com/Arunes007/local-llm-performance-engineering"><code>https://github.com/Arunes007/local-llm-performance-engineering</code></a> · <strong>Release:</strong> <a href="https://github.com/Arunes007/local-llm-performance-engineering/tree/v0.1.0"><code>v0.1.0</code></a></p>
 <div class="markdown-heading"><h2 class="heading-element">Why run this comparison?</h2><a id="user-content-why-run-this-comparison" class="anchor" aria-label="Permalink: Why run this comparison?" href="#why-run-this-comparison"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>Running an AI language model on your own computer is becoming increasingly practical, but performance can vary considerably depending on the hardware. The same model might generate text quickly on one machine and take noticeably longer on another.</p>
