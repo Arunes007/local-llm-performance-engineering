@@ -5,11 +5,6 @@ commit give a fair comparison between an Apple M1 Max and an NVIDIA RTX 4090? We
 experiment, compared both GPUs against idealized memory-bandwidth estimates, and committed the raw
 artifacts so you can check the arithmetic and rerun it on your own hardware.*
 
-*This post is part of the companion repository for the course **Local LLM Inference Optimization
-& Performance Engineering** — NVIDIA & Apple Silicon: Benchmarking, Quantization, CUDA, Metal,
-llama.cpp, MLX, Ollama, vLLM and Production Serving. Code is Apache-2.0; course content is
-CC BY-NC-SA 4.0.*
-
 **Repository:** [`https://github.com/Arunes007/local-llm-performance-engineering`](https://github.com/Arunes007/local-llm-performance-engineering) · **Release:** [`v0.1.0`](https://github.com/Arunes007/local-llm-performance-engineering/tree/v0.1.0)
 
 ## The short version
@@ -279,7 +274,7 @@ welcome.
   4-bit, AWQ INT4, vLLM) will be reported separately and will document artifact differences
   (separately pinned, non-byte-identical quantized artifacts) rather than presenting them as pure
   runtime effects; v0.1.0 implements only the `llama_cpp` adapter.
-- Repository code is Apache-2.0; course content is CC BY-NC-SA 4.0. Model weights are not
-  redistributed; see the upstream model licence.
+- Repository code is Apache-2.0. Model weights are not redistributed; see the upstream model
+  licence.
 - The companion repository is the source of truth. All numbers above come from the committed
   bundles listed in this post.
