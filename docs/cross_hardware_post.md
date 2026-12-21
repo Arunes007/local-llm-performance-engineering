@@ -23,9 +23,9 @@ artifacts so you can check the arithmetic and rerun it on your own hardware.*
 
 On these two recorded configurations, decode is **3.55×** faster on the RTX 4090. More
 interesting than the speed ratio is the gap to the idealized estimate: measured decode is 0.766×
-of the first-order estimate on the CUDA build and 0.544× on the Metal build. Those ratios are
-measured decode divided by an idealized estimate — not bandwidth-utilization or memory-efficiency
-measurements. The rest of this post explains what was held constant, how the estimate is computed,
+of the first-order estimate on the CUDA build and 0.544× on the Metal build. Those ratios divide
+measured decode by an idealized estimate; they do not measure bandwidth utilization or memory
+efficiency. The rest of this post explains what was held constant, how the estimate is computed,
 and why neither number is a general speedup claim.
 
 ![M1 Max memory-bandwidth estimate and repeated-run chart](../benchmarks/results/m1max_qwen7b_q4_roofline/chart.png)
@@ -80,9 +80,9 @@ documented in our records, and the value was not independently verified. It is i
 the LLM inference experiment (it came from marketplace metadata, not runtime telemetry).
 
 Used only as a sensitivity input, 877.7 GB/s ÷ 4.400 GB/token ≈ 199.5 tokens/s, which would put
-the measured median at ≈0.879× of that reported estimate. That ratio is measured decode divided by
-an idealized estimate, not a bandwidth-utilization or memory-efficiency measurement; it is not used
-in Gate 1 and is not a substitute for the primary 1008 GB/s theoretical comparison.
+the measured median at ≈0.879× of that reported estimate. That ratio divides measured decode by an
+idealized estimate; it does not measure bandwidth utilization or memory efficiency and is not used
+in Gate 1 or as a substitute for the primary 1008 GB/s theoretical comparison.
 
 ## What was held constant
 
@@ -202,8 +202,8 @@ of Apple Silicon versus NVIDIA:
   other tensors read once; GGUF metadata/alignment excluded); KV-cache traffic is approximated at
   the initial 512-token context, and actual KV-cache read volume grows slightly during generation
   as context grows. Theoretical bandwidth is not a measured copy bandwidth; the estimator is for dense models
-  only (not MoE). The measured / idealized estimate ratios are first-order comparisons, not
-  bandwidth-utilization or memory-efficiency measurements. The host-reported 877.7 GB/s value is
+  only (not MoE). The measured / idealized estimate ratios are first-order comparisons; they do not
+  measure bandwidth utilization or memory efficiency. The host-reported 877.7 GB/s value is
   shown only as an unverified sensitivity check, not used in Gate 1.
 - **Shared datacenter GPU.** Device VRAM is device-level across all processes; the 66 MB first
   sample suggests a quiet baseline, but the host is not a dedicated lab machine.
