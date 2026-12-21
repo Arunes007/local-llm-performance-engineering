@@ -300,13 +300,19 @@ It is not independent validation by another person or on another machine. The or
 
 ## What comes next?
 
-This experiment establishes a reference point for two specific hardware configurations. It does not establish how every Mac or NVIDIA GPU will perform.
+Benchmarking is the first step towards optimizing an LLM for a particular hardware platform. Before changing inference settings, selecting a different runtime or tuning hardware-specific execution paths, we need to understand how the model performs under a known workload.
 
-The next useful step is to expand the comparison using additional hardware and workloads while keeping the measurement methodology consistent. For example, results from other Apple Silicon generations or NVIDIA GPUs could help show how much of the observed difference is specific to these two machines.
+A reproducible baseline helps identify where performance can be improved, provides a reference for evaluating optimization techniques and tells us whether a change actually makes a difference.
+
+This experiment establishes that baseline for two specific configurations. It does not establish how every Mac or NVIDIA GPU will perform.
+
+The next step is to expand the comparison using additional hardware and workloads while keeping the measurement methodology consistent. Results from other Apple Silicon generations and NVIDIA GPUs could help us understand how performance varies across platforms.
+
+From there, the same benchmarking approach can be used to evaluate hardware-specific optimizations, compare inference runtimes, experiment with quantization and measure the trade-offs between generation speed, response time and resource usage.
 
 The repository includes a [hardware matrix](https://github.com/Arunes007/local-llm-performance-engineering/blob/v0.1.0/docs/hardware_matrix.md) that distinguishes tested configurations from untested ones. New measurements should be added only when the environment, model, workload and results can be properly documented.
 
-Questions about the methodology, the calculations or the benchmark results are welcome through the repository's issue tracker.
+Questions about the methodology, the calculations or the benchmark results are welcome through the repository's [issue tracker](https://github.com/Arunes007/local-llm-performance-engineering/issues/new/choose) or on pinned issue [#1](https://github.com/Arunes007/local-llm-performance-engineering/issues/1).
 
 ---
 
