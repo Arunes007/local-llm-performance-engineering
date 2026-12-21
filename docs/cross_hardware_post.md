@@ -1,6 +1,6 @@
 # One Model, Two GPUs: Comparing LLM Inference Performance on Apple M1 Max and NVIDIA RTX 4090
 
-*What we learned from benchmarking the same Qwen2.5-7B-Instruct model at 49.46 vs 175.41 tokens per second.*
+*We ran the same local language model on an Apple M1 Max and an NVIDIA RTX 4090, measuring 49.46 and 175.41 tokens per second respectively. The NVIDIA system generated tokens faster, but the more interesting questions are how we measured that difference, what the results tell us about LLM inference performance, and how broadly these findings apply beyond the two configurations we tested.*
 
 **Repository:** [`https://github.com/Arunes007/local-llm-performance-engineering`](https://github.com/Arunes007/local-llm-performance-engineering) · **Release:** [`v0.1.0`](https://github.com/Arunes007/local-llm-performance-engineering/tree/v0.1.0)
 
