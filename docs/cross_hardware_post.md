@@ -66,16 +66,14 @@ Dividing theoretical memory bandwidth by bytes per token gives an idealized deco
 | Measured / idealized estimate (frozen 1008 GB/s figure) | 0.544× | 0.766× |
 
 Both inputs to this calculation remain approximations. KV-cache traffic is approximated using the
-initial 512-token context. The actual KV-cache read volume increases slightly during generation as
-the context grows (from 512 toward 640 tokens over 128 generated tokens), so the true KV traffic is
+initial 512-token context; the actual read volume increases slightly during generation as the
+context grows (from 512 toward 640 tokens over 128 generated tokens), so true KV traffic is
 slightly higher and the idealized estimate slightly lower than shown. Weight traffic is modeled at
 tensor level from the GGUF headers (one embedding row per token; output projection read in full;
-GGUF metadata/alignment excluded) rather than from raw file size. The estimate uses theoretical
-bandwidth, not a sustained-bandwidth benchmark, and remains first-order.
-
-The estimator is intentionally simple: it uses tensor-level weight traffic and the theoretical
-bandwidth, not a sustained-bandwidth benchmark. The primary ratios in this post and the frozen
-Gate 1 assertion both use the theoretical bandwidth declared in the config (400 GB/s and 1008 GB/s).
+GGUF metadata/alignment excluded) rather than from raw file size. The estimator uses theoretical
+bandwidth, not a sustained-bandwidth benchmark, and so remains first-order; the primary ratios in
+this post and the frozen Gate 1 assertion both use the theoretical bandwidth declared in the
+config (400 GB/s and 1008 GB/s).
 
 ### Sensitivity check: host-reported 877.7 GB/s (not a measurement)
 
